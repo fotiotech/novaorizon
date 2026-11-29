@@ -23,7 +23,8 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION || 'eu-west-1' }}
       AWS_ECR_REGISTRY: ${{ vars.AWS_ECR_REGISTRY }}
       ECS_CLUSTER: ${{ vars.ECS_CLUSTER || 'default' }}
-      ECS_SERVICE: ${{ vars.ECS_SERVICE_CLIENT || 'novaorizon-client' }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE_CLIENT || 'novaorizon-client-standard' }}
+      SMOKE_URL: https://www.novaorizon.com
       IMAGE_NAME: novaorizon-client
 
       NEXT_PUBLIC_SERVER_URL: ${{ vars.NEXT_PUBLIC_SERVER_URL || 'https://api.novaorizon.com' }}
@@ -80,9 +81,10 @@ jobs:
             --build-arg NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID1="$NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID1" \
             --build-arg NEXT_PUBLIC_GOOGLE_MAPS_API_KEY="$NEXT_PUBLIC_GOOGLE_MAPS_API_KEY" \
             --build-arg NEXT_PUBLIC_META_PIXEL_ID="$NEXT_PUBLIC_META_PIXEL_ID" \
-            -t "$IMAGE_NAME" .
+            -t "$IMAGE_NAME:$GITHUB_SHA" .
 
-          docker tag "$IMAGE_NAME" "$AWS_ECR_REGISTRY/$IMAGE_NAME:latest"
+          docker tag "$IMAGE_NAME:$GITHUB_SHA" "$AWS_ECR_REGISTRY/$IMAGE_NAME:latest"
+          docker push "$AWS_ECR_REGISTRY/$IMAGE_NAME:$GITHUB_SHA"
           docker push "$AWS_ECR_REGISTRY/$IMAGE_NAME:latest"
 
           aws ecs update-service \
@@ -90,3 +92,20 @@ jobs:
             --service "$ECS_SERVICE" \
             --force-new-deployment \
             --region "$AWS_REGION"
+
+          aws ecs wait services-stable \
+            --cluster "$ECS_CLUSTER" \
+            --services "$ECS_SERVICE" \
+            --region "$AWS_REGION"
+
+          for attempt in $(seq 1 12); do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" "$SMOKE_URL" || true)
+            if [ "$code" = "200" ]; then
+              echo "smoke ok: $SMOKE_URL ($code)"
+              break
+            fi
+            echo "smoke wait: $SMOKE_URL ($code)"
+            sleep 10
+          done
+
+          [ "$code" = "200" ] || { echo "smoke failed: $SMOKE_URL ($code)"; exit 1; }
