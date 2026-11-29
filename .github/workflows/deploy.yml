@@ -83,6 +83,7 @@ jobs:
             --build-arg NEXT_PUBLIC_META_PIXEL_ID="$NEXT_PUBLIC_META_PIXEL_ID" \
             -t "$IMAGE_NAME:$GITHUB_SHA" .
 
+          docker tag "$IMAGE_NAME:$GITHUB_SHA" "$AWS_ECR_REGISTRY/$IMAGE_NAME:$GITHUB_SHA"
           docker tag "$IMAGE_NAME:$GITHUB_SHA" "$AWS_ECR_REGISTRY/$IMAGE_NAME:latest"
           docker push "$AWS_ECR_REGISTRY/$IMAGE_NAME:$GITHUB_SHA"
           docker push "$AWS_ECR_REGISTRY/$IMAGE_NAME:latest"
