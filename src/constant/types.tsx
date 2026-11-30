@@ -263,6 +263,7 @@ export type HeroSection = {
   imageUrl?: string;
   cta_text?: string;
   cta_link: string;
+  imagePosition?: "behind" | "above";
   trustBadges?: TrustBadge[];
   created_at?: string;
 };

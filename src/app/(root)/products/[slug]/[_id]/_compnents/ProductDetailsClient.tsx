@@ -952,7 +952,7 @@ export default function ProductDetailsClient({
       <ProductViewAnalytics productId={productId} />
 
       <div className="mx-auto max-w-7xl">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px]">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px]">
           {/* Row 1 / Col 1 — images */}
           <div>
             {displayImages.length > 0 ? (
