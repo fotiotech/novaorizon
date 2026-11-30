@@ -61,20 +61,30 @@ const HeaderScroll: React.FC<{ slides?: HeroSection[] }> = ({
         className="relative overflow-hidden m-3 rounded-3xl"
       >
         <div
-          className="relative w-full aspect-[2/1] sm:aspect-[2/1] lg:aspect-[21/6] min-h-[100px] sm:min-h-[180px] lg:min-h-[220px] flex"
+          className="relative w-full aspect-[2/1] sm:aspect-[2/1] lg:aspect-[21/6] min-h-[100px] sm:min-h-[180px] lg:min-h-[220px] overflow-hidden"
+          style={{ backgroundColor: "#07305e" }}
         >
-          <div className="relative w-1/2 sm:w-[55%] flex items-center px-3 sm:px-6 lg:px-12">
-            <div className="relative z-10 w-full max-w-xl space-y-2 sm:space-y-3 text-left">
-              <div className="h-6 sm:h-10 lg:h-12 w-3/4 rounded-md bg-white/10 animate-pulse" />
-              <div className="space-y-1.5">
-                <div className="h-3 sm:h-5 w-full rounded bg-white/10 animate-pulse" />
-                <div className="h-3 sm:h-5 w-5/6 rounded bg-white/10 animate-pulse" />
-              </div>
-              <div className="mt-3 h-9 sm:h-11 w-28 sm:w-36 rounded-full bg-white/10 animate-pulse" />
-            </div>
+          <div className="absolute inset-y-0 right-0 w-1/2 overflow-hidden sm:w-[45%]">
+            <div className="absolute inset-0 animate-pulse bg-white/5" />
           </div>
-          <div className="relative w-1/2 sm:w-[45%] overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 to-neutral-900 animate-pulse" />
+
+          <div
+            className="absolute inset-0 z-10"
+            style={{
+              background:
+                "linear-gradient(to right, #07305e 0%, rgba(7, 48, 94, 0) 100%)",
+            }}
+          />
+
+          <div className="relative z-20 flex h-full w-1/2 items-center px-3 sm:w-[55%] sm:px-6 lg:px-12">
+            <div className="w-full max-w-xl space-y-2 text-left sm:space-y-3">
+              <div className="h-6 w-3/4 animate-pulse rounded-md bg-white/10 sm:h-10 lg:h-12" />
+              <div className="space-y-1.5">
+                <div className="h-3 w-full animate-pulse rounded bg-white/10 sm:h-5" />
+                <div className="h-3 w-5/6 animate-pulse rounded bg-white/10 sm:h-5" />
+              </div>
+              <div className="mt-3 h-9 w-28 animate-pulse rounded-full bg-white/10 sm:h-11 sm:w-36" />
+            </div>
           </div>
         </div>
       </section>
