@@ -924,6 +924,27 @@ export default function ProductDetailsClient({
     };
   }, []);
 
+  const renderRatingActions = (extra = "") => (
+    <div className={`items-center justify-between gap-3 ${extra}`}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1">
+          <span className="text-amber-500" aria-hidden="true">
+            ★
+          </span>
+          {ratingCount > 0
+            ? `${ratingAverage.toFixed(1)} (${ratingCount})`
+            : "No reviews"}
+        </span>
+        <span aria-hidden="true" className="h-3 w-px bg-border" />
+        <span>{soldCount.toLocaleString()} sold</span>
+      </div>
+      <div className="flex flex-shrink-0 items-center gap-2">
+        <WishlistButton productId={_id} />
+        <ShareButton title={name} productId={_id} size="md" />
+      </div>
+    </div>
+  );
+
   return (
     <div className="px-3 py-2 lg:px-6 lg:py-3 mb-2 bg-background rounded-xl border border-border">
       <ProductViewAnalytics productId={productId} />
@@ -940,29 +961,19 @@ export default function ProductDetailsClient({
               </div>
             )}
 
-            {/* Ratings / sold count + wishlist/share, first row below images */}
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <span className="text-amber-500" aria-hidden="true">
-                    ★
-                  </span>
-                  {ratingCount > 0
-                    ? `${ratingAverage.toFixed(1)} (${ratingCount})`
-                    : "No reviews"}
-                </span>
-                <span aria-hidden="true" className="h-3 w-px bg-border" />
-                <span>{soldCount.toLocaleString()} sold</span>
-              </div>
-              <div className="flex flex-shrink-0 items-center gap-2">
-                <WishlistButton productId={_id} />
-                <ShareButton title={name} productId={_id} size="md" />
-              </div>
+            {/* Mobile/tablet: ratings row below images */}
+            <div className="mt-3 lg:hidden">
+              {renderRatingActions("flex")}
             </div>
           </div>
 
           {/* Row 1 / Col 2 — transactional info */}
           <div className="text-foreground lg:pt-6">
+            {/* Large screens: ratings row above the product name */}
+            <div className="mb-3 hidden lg:block">
+              {renderRatingActions("flex")}
+            </div>
+
             {/* Title row */}
             <div className="mb-2">
               <h1 className={TYPO.pageTitle}>
