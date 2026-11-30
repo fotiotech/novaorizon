@@ -42,28 +42,15 @@ const AddToCart = ({
   const cart = useCart() as any;
   const items: any[] = Array.isArray(cart?.items) ? cart.items : [];
   const addItem = cart?.addItem;
-  const updateItem = cart?.updateItem;
-  const removeItem = cart?.removeItem;
   const loading = !!cart?.loading;
   const [isAdding, setIsAdding] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
   if (!product) return null;
 
   const line = showQuantityWhenInCart
     ? findCartLine(items, product._id, variant)
     : undefined;
-
-  // Log once per render so you can see what's happening in the console.
-  if (process.env.NODE_ENV !== "production") {
-    // eslint-disable-next-line no-console
-    console.log("[AddToCart]", {
-      productId: product._id,
-      line: line ?? null,
-      itemIds: items.map((it) => it?._id),
-      hasAddItem: typeof addItem,
-      hasUpdateItem: typeof updateItem,
-    });
-  }
 
   const handleAddToCart = async () => {
     if (!addItem) {
@@ -72,12 +59,12 @@ const AddToCart = ({
     }
     setIsAdding(true);
     try {
-      await addItem(product._id, variant ?? undefined, 1);
+      await addItem(product._id, variant ?? undefined, quantity);
 
       await track({
         itemId: product._id,
         eventType: "cart_add",
-        metadata: { quantity: 1 },
+        metadata: { quantity },
       });
 
       // 2. Fire the Meta Pixel event
@@ -97,48 +84,49 @@ const AddToCart = ({
     }
   };
 
-  if (line && typeof updateItem === "function") {
-    const busy = loading;
-    const qty = Number(line.quantity) || 1;
-    const lineId =
-      line._id ?? line.productId ?? line.product?._id ?? product._id;
+  return (
+    <div className="w-full space-y-1.5">
+      <div className="flex w-full items-stretch gap-2">
+        <div className="flex shrink-0 items-center rounded-lg border border-input bg-background">
+          <button
+            type="button"
+            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+            disabled={loading || quantity <= 1}
+            aria-label="Decrease quantity"
+            className="px-3 py-2 text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            −
+          </button>
+          <span className="min-w-8 px-1 text-center text-sm font-medium text-foreground">
+            {quantity}
+          </span>
+          <button
+            type="button"
+            onClick={() => setQuantity((q) => q + 1)}
+            disabled={loading}
+            aria-label="Increase quantity"
+            className="px-3 py-2 text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            +
+          </button>
+        </div>
 
-    return (
-      <div className="flex w-full items-center justify-between rounded-md border border-input bg-background">
         <button
           type="button"
-          onClick={() => updateItem(lineId, qty - 1)}
-          disabled={busy || qty <= 1}
-          aria-label="Decrease quantity"
-          className="px-3 py-2 text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+          onClick={handleAddToCart}
+          disabled={isAdding || loading}
+          className="flex-1 rounded-lg border border-border bg-accent p-2 font-semibold text-primary-foreground shadow-lg transition hover:bg-primary/90 disabled:opacity-50"
         >
-          −
-        </button>
-        <span className="px-3 py-2 text-sm font-medium text-foreground">
-          {qty} in cart
-        </span>
-        <button
-          type="button"
-          onClick={() => updateItem(lineId, qty + 1)}
-          disabled={busy}
-          aria-label="Increase quantity"
-          className="px-3 py-2 text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          +
+          {isAdding ? "Adding..." : "Add To Cart"}
         </button>
       </div>
-    );
-  }
 
-  return (
-    <button
-      type="button"
-      onClick={handleAddToCart}
-      disabled={isAdding || loading}
-      className="border border-border rounded-lg p-2 bg-accent text-primary-foreground hover:bg-primary/90 w-full shadow-lg font-semibold transition disabled:opacity-50"
-    >
-      {isAdding ? "Adding..." : "Add To Cart"}
-    </button>
+      {line ? (
+        <p className="text-[11px] text-muted-foreground">
+          {Number(line.quantity) || 0} already in cart
+        </p>
+      ) : null}
+    </div>
   );
 };
 

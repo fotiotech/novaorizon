@@ -1083,13 +1083,7 @@ export default function ProductDetailsClient({
               />
             )}
 
-            <div className="mt-5 grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
-              <CheckoutButton
-                product={{ _id, name, price: displayPrice }}
-                width="w-full"
-              >
-                Checkout
-              </CheckoutButton>
+            <div className="mt-5 w-full space-y-2">
               <AddToCart
                 product={{
                   _id,
@@ -1108,6 +1102,12 @@ export default function ProductDetailsClient({
                     : null
                 }
               />
+              <CheckoutButton
+                product={{ _id, name, price: displayPrice }}
+                width="w-full"
+              >
+                Checkout
+              </CheckoutButton>
             </div>
 
             <div className="mt-3 space-y-1">
