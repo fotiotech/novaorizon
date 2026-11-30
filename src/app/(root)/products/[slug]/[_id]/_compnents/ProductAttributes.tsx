@@ -34,6 +34,23 @@ const SectionTitle: React.FC<{ children: React.ReactNode }> = ({
   <h2 className="mb-3 text-lg font-semibold text-foreground">{children}</h2>
 );
 
+// ---------- Flat 50/50 key: value list ----------
+const AttrList: React.FC<{ items: { k: string; v: any }[] }> = ({ items }) => (
+  <div className="space-y-1">
+    {items.map((item, i) => (
+      <div
+        key={i}
+        className="grid grid-cols-2 gap-3 py-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+      >
+        <span className="text-sm font-semibold capitalize text-foreground">
+          {item.k}
+        </span>
+        <span className="text-sm text-foreground">{renderValue(item.v)}</span>
+      </div>
+    ))}
+  </div>
+);
+
 // ---------- Bordered 50/50 attribute table ----------
 const AttrTable: React.FC<{ items: { k: string; v: any }[] }> = ({ items }) => (
   <table className="w-full border-collapse border border-border">
@@ -194,7 +211,7 @@ export default function ProductAttributes({
       {hasKeyFeatures && (
         <div>
           <SectionTitle>Key features</SectionTitle>
-          <AttrTable items={keyFeatures} />
+          <AttrList items={keyFeatures} />
         </div>
       )}
 
