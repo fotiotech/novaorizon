@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { Close, ShoppingCart } from "@mui/icons-material";
@@ -138,9 +139,9 @@ const CartPopover = ({ open, onClose, anchorRef }: CartPopoverProps) => {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open, onClose, anchorRef]);
 
-  if (!mounted) return null;
+  if (!mounted || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       ref={panelRef}
       id="cart-popover-panel"
@@ -148,7 +149,7 @@ const CartPopover = ({ open, onClose, anchorRef }: CartPopoverProps) => {
       aria-label="Cart preview"
       aria-hidden={!visible}
       className={[
-        "absolute right-0 top-[calc(100%+10px)] z-[60]",
+        "fixed right-2 top-2 z-[70] sm:right-3 sm:top-3",
         "w-[min(22rem,calc(100vw-2rem))] overflow-hidden",
         "rounded-xl border border-border bg-background text-foreground shadow-xl",
         "origin-top-right",
@@ -244,7 +245,8 @@ const CartPopover = ({ open, onClose, anchorRef }: CartPopoverProps) => {
           </div>
         </>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { useSession } from "@/lib/session";
@@ -51,13 +52,14 @@ const ProfilePopover = ({ open, onClose, anchorRef }: ProfilePopoverProps) => {
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node;
       if (anchorRef.current?.contains(target)) return;
+      if (panelRef.current?.contains(target)) return;
       onClose();
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open, onClose, anchorRef]);
 
-  if (!isMounted || !user) return null;
+  if (!isMounted || !user || typeof document === "undefined") return null;
 
   const displayName = user.name || user.email || "User";
   const displayEmail = user.email ?? "";
@@ -68,7 +70,7 @@ const ProfilePopover = ({ open, onClose, anchorRef }: ProfilePopoverProps) => {
   const itemClass =
     "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring";
 
-  return (
+  return createPortal(
     <div
       ref={panelRef}
       id="profile-popover-panel"
@@ -77,7 +79,7 @@ const ProfilePopover = ({ open, onClose, anchorRef }: ProfilePopoverProps) => {
       aria-hidden={!open}
       style={{ transitionDuration: `${EXIT_DURATION}ms` }}
       className={[
-        "absolute right-0 top-[calc(100%+10px)] z-[60] w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-xl",
+        "fixed right-2 top-2 z-[70] w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-xl sm:right-3 sm:top-3",
         "origin-top-right transform-gpu transition-all ease-out",
         open
           ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
@@ -278,7 +280,8 @@ const ProfilePopover = ({ open, onClose, anchorRef }: ProfilePopoverProps) => {
           <SignOut />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
