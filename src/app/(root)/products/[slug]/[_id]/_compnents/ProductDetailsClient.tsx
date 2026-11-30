@@ -969,7 +969,7 @@ export default function ProductDetailsClient({
             )}
 
             {shortDescription && (
-              <p className="mt-3 hidden text-sm leading-relaxed text-foreground/90 lg:block">
+              <p className="mt-2 hidden text-sm font-semibold leading-snug text-foreground/90 lg:block">
                 {shortDescription}
               </p>
             )}
@@ -1009,7 +1009,7 @@ export default function ProductDetailsClient({
             </div>
 
             {shortDescription && (
-              <p className={`text-foreground/90 mb-3 lg:hidden`}>
+              <p className="mb-2 text-sm font-semibold leading-snug text-foreground/90 lg:hidden">
                 {shortDescription}
               </p>
             )}
