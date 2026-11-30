@@ -24,7 +24,6 @@ import { findProducts } from "@/lib/api/products";
 import ProductAttributes from "./ProductAttributes";
 import BottomSheet from "@/components/ux/BottomSheet";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { LikeButton } from "@/components/content/LikeButton";
 import { ShareButton } from "@/components/content/ShareButton";
 import { WishlistButton } from "@/components/WishlistButton";
 import {
@@ -835,6 +834,10 @@ export default function ProductDetailsClient({
     images: baseImagesRaw = [],
   } = product;
 
+  const ratingAverage = Number(product.ratingAverage ?? product.averageRating ?? 0);
+  const ratingCount = Number(product.ratingCount ?? product.reviewCount ?? 0);
+  const soldCount = Number(product.stats?.purchases ?? product.soldCount ?? 0);
+
   const renderPromotions = Array.isArray(product.renderPromotions)
     ? product.renderPromotions
     : [];
@@ -936,20 +939,35 @@ export default function ProductDetailsClient({
                 No images available
               </div>
             )}
+
+            {/* Ratings / sold count + wishlist/share, first row below images */}
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <span className="text-amber-500" aria-hidden="true">
+                    ★
+                  </span>
+                  {ratingCount > 0
+                    ? `${ratingAverage.toFixed(1)} (${ratingCount})`
+                    : "No reviews"}
+                </span>
+                <span aria-hidden="true" className="h-3 w-px bg-border" />
+                <span>{soldCount.toLocaleString()} sold</span>
+              </div>
+              <div className="flex flex-shrink-0 items-center gap-2">
+                <WishlistButton productId={_id} />
+                <ShareButton title={name} productId={_id} size="md" />
+              </div>
+            </div>
           </div>
 
           {/* Row 1 / Col 2 — transactional info */}
           <div className="text-foreground lg:pt-6">
-            {/* Title row — like + share live at the right edge */}
-            <div className="mb-2 flex items-start justify-between gap-3">
+            {/* Title row */}
+            <div className="mb-2">
               <h1 className={TYPO.pageTitle}>
                 <ProductTitle name={name} brand={brand} />
               </h1>
-              <div className="flex flex-shrink-0 items-center gap-2">
-                {/* <LikeButton itemId={_id} size="md" /> */}
-                <WishlistButton productId={_id} />
-                <ShareButton title={name} productId={_id} size="md" />
-              </div>
             </div>
 
             <div className="mb-2 flex items-baseline gap-3">
