@@ -962,17 +962,27 @@ export default function ProductDetailsClient({
             )}
 
             {/* Mobile/tablet: ratings row below images */}
-            <div className="mt-3 lg:hidden">
-              {renderRatingActions("flex")}
-            </div>
+            {isMobile && (
+              <div className="mt-3">
+                {renderRatingActions("flex")}
+              </div>
+            )}
+
+            {shortDescription && (
+              <p className="mt-3 hidden text-sm leading-relaxed text-muted-foreground lg:block">
+                {shortDescription}
+              </p>
+            )}
           </div>
 
           {/* Row 1 / Col 2 — transactional info */}
           <div className="text-foreground lg:pt-6">
             {/* Large screens: ratings row above the product name */}
-            <div className="mb-3 hidden lg:block">
-              {renderRatingActions("flex")}
-            </div>
+            {!isMobile && (
+              <div className="mb-3">
+                {renderRatingActions("flex")}
+              </div>
+            )}
 
             {/* Title row */}
             <div className="mb-2">
@@ -999,6 +1009,12 @@ export default function ProductDetailsClient({
                 </p>
               ) : null}
             </div>
+
+            {shortDescription && (
+              <p className={`${TYPO.muted} mb-3 lg:hidden`}>
+                {shortDescription}
+              </p>
+            )}
 
             <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
               <div
@@ -1140,11 +1156,6 @@ export default function ProductDetailsClient({
               )}
             </div>
 
-            {shortDescription && (
-              <div className="my-4">
-                <p className={TYPO.muted}>{shortDescription}</p>
-              </div>
-            )}
 
             {isMobile && (
               <>
