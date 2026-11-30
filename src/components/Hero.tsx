@@ -10,8 +10,6 @@ const MAX_SLIDES = 6;
 const PLACEHOLDER_IMAGE = "/placeholder-hero.jpg";
 
 /** Brand navy base. */
-const OVERLAY_COLOR = "#07305e";
-
 const HeaderScroll: React.FC<{ slides?: HeroSection[] }> = ({
   slides: initialSlides = [],
 }) => {
@@ -60,11 +58,10 @@ const HeaderScroll: React.FC<{ slides?: HeroSection[] }> = ({
     return (
       <section
         aria-label="Hero carousel loading"
-        className="relative overflow-hidden bg-black m-3 rounded-3xl"
+        className="relative overflow-hidden m-3 rounded-3xl"
       >
         <div
           className="relative w-full aspect-[2/1] sm:aspect-[2/1] lg:aspect-[21/6] min-h-[100px] sm:min-h-[180px] lg:min-h-[220px] flex"
-          style={{ backgroundColor: OVERLAY_COLOR }}
         >
           <div className="relative w-1/2 sm:w-[55%] flex items-center px-3 sm:px-6 lg:px-12">
             <div className="relative z-10 w-full max-w-xl space-y-2 sm:space-y-3 text-left">
@@ -78,12 +75,6 @@ const HeaderScroll: React.FC<{ slides?: HeroSection[] }> = ({
           </div>
           <div className="relative w-1/2 sm:w-[45%] overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 to-neutral-900 animate-pulse" />
-            <div
-              className="absolute inset-0"
-              style={{
-                background: `linear-gradient(to right, ${OVERLAY_COLOR} 0%, transparent 100%)`,
-              }}
-            />
           </div>
         </div>
       </section>
@@ -93,7 +84,7 @@ const HeaderScroll: React.FC<{ slides?: HeroSection[] }> = ({
   return (
     <section
       aria-label="Hero carousel"
-      className="relative overflow-hidden bg-black m-3 rounded-3xl"
+      className="relative overflow-hidden m-3 rounded-3xl"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -120,17 +111,54 @@ const HeaderScroll: React.FC<{ slides?: HeroSection[] }> = ({
                 >
                   {/*
                     Text left · Image right (all screens).
-                    Image uses object-contain so the full photo is visible;
-                    the container's navy background fills any letterboxing.
-                    Overlay = #07305e gradient (dark → transparent).
-                    CTA uses accent (orange) for contrast against navy.
+                    The overlay spans the full hero: #07305e on the left,
+                    fading out to the right. imagePosition controls whether
+                    the image sits behind or above that overlay.
+                    CTA uses accent (orange) for contrast.
                   */}
                   <div
-                    className="relative w-full aspect-[2/1] sm:aspect-[2/1] lg:aspect-[21/6] min-h-[120px] sm:min-h-[180px] lg:min-h-[220px] flex"
-                    style={{ backgroundColor: OVERLAY_COLOR }}
+                    className="relative w-full aspect-[2/1] sm:aspect-[2/1] lg:aspect-[21/6] min-h-[120px] sm:min-h-[180px] lg:min-h-[220px]"
+                    style={{ backgroundColor: "#07305e" }}
                   >
-                    {/* Text — left */}
-                    <div className="relative z-10 flex w-1/2 sm:w-[55%] items-center px-3 sm:px-6 lg:px-12">
+                    {/* Image — behind the full-width overlay */}
+                    {hero.imagePosition !== "above" && (
+                      <div className="absolute inset-y-0 right-0 z-0 w-1/2 overflow-hidden sm:w-[45%]">
+                        <Image
+                          src={imageUrl}
+                          alt={title}
+                          fill
+                          className="object-contain"
+                          priority={index === 0}
+                          sizes="(min-width: 640px) 45vw, 50vw"
+                        />
+                      </div>
+                    )}
+
+                    {/* Full-width overlay over a solid background */}
+                    <div
+                      className="absolute inset-0 z-10"
+                      style={{
+                        background:
+                          "linear-gradient(to right, #07305e 0%, rgba(7, 48, 94, 0) 100%)",
+                      }}
+                    />
+
+                    {/* Image — above the overlay */}
+                    {hero.imagePosition === "above" && (
+                      <div className="absolute inset-y-0 right-0 z-20 w-1/2 overflow-hidden sm:w-[45%]">
+                        <Image
+                          src={imageUrl}
+                          alt={title}
+                          fill
+                          className="object-contain"
+                          priority={index === 0}
+                          sizes="(min-width: 640px) 45vw, 50vw"
+                        />
+                      </div>
+                    )}
+
+                    {/* Text — left, above the overlay */}
+                    <div className="relative z-30 flex h-full w-1/2 items-center px-3 sm:w-[55%] sm:px-6 lg:px-12">
                       <div className="w-full max-w-xl text-left">
                         <h1 className="text-2xl sm:text-4xl lg:text-5xl xl:text-6xl font-extrabold text-white leading-[1.1] tracking-tight line-clamp-3 drop-shadow-lg">
                           {title}
@@ -161,29 +189,6 @@ const HeaderScroll: React.FC<{ slides?: HeroSection[] }> = ({
                           </span>
                         )}
                       </div>
-                    </div>
-
-                    {/* Image — right */}
-                    <div
-                      className="relative w-1/2 sm:w-[45%] overflow-hidden"
-                      style={{ backgroundColor: OVERLAY_COLOR }}
-                    >
-                      <Image
-                        src={imageUrl}
-                        alt={title}
-                        fill
-                        className="object-contain"
-                        priority={index === 0}
-                        sizes="(min-width: 640px) 45vw, 50vw"
-                      />
-                      {/* #07305e overlay: dark on left → light on right */}
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background:
-                            "linear-gradient(to right, #07305e 0%, rgba(7, 48, 94, 0) 100%)",
-                        }}
-                      />
                     </div>
                   </div>
                 </Link>
