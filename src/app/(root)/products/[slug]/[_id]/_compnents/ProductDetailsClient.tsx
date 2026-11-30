@@ -834,7 +834,9 @@ export default function ProductDetailsClient({
     images: baseImagesRaw = [],
   } = product;
 
-  const ratingAverage = Number(product.ratingAverage ?? product.averageRating ?? 0);
+  const ratingAverage = Number(
+    product.ratingAverage ?? product.averageRating ?? 0,
+  );
   const ratingCount = Number(product.ratingCount ?? product.reviewCount ?? 0);
   const soldCount = Number(product.stats?.purchases ?? product.soldCount ?? 0);
 
@@ -963,13 +965,11 @@ export default function ProductDetailsClient({
 
             {/* Mobile/tablet: ratings row below images */}
             {isMobile && (
-              <div className="mt-3">
-                {renderRatingActions("flex")}
-              </div>
+              <div className="mt-3">{renderRatingActions("flex")}</div>
             )}
 
             {shortDescription && (
-              <p className="mt-3 hidden text-sm leading-relaxed text-muted-foreground lg:block">
+              <p className="mt-3 hidden text-sm leading-relaxed text-foreground/90 lg:block">
                 {shortDescription}
               </p>
             )}
@@ -979,9 +979,7 @@ export default function ProductDetailsClient({
           <div className="text-foreground lg:pt-6">
             {/* Large screens: ratings row above the product name */}
             {!isMobile && (
-              <div className="mb-3">
-                {renderRatingActions("flex")}
-              </div>
+              <div className="mb-3">{renderRatingActions("flex")}</div>
             )}
 
             {/* Title row */}
@@ -1011,7 +1009,7 @@ export default function ProductDetailsClient({
             </div>
 
             {shortDescription && (
-              <p className={`${TYPO.muted} mb-3 lg:hidden`}>
+              <p className={`text-foreground/90 mb-3 lg:hidden`}>
                 {shortDescription}
               </p>
             )}
@@ -1137,7 +1135,7 @@ export default function ProductDetailsClient({
               </CheckoutButton>
             </div>
 
-            <div className="mt-3 space-y-1">
+            <div className="mt-6 space-y-1">
               <p className="text-sm text-muted-foreground">
                 Shipped by:{" "}
                 <span className="font-medium text-foreground">
@@ -1155,7 +1153,6 @@ export default function ProductDetailsClient({
                 />
               )}
             </div>
-
 
             {isMobile && (
               <>
