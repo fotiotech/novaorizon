@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
-import { useUserId } from "@/app/lib/useUserId";
 import { enqueue, flush } from "@/app/lib/events/trackQueue";
 
 type EventType = "view" | "cart_add" | "purchase" | "like" | "page_view";
@@ -27,37 +26,33 @@ export function EventTracker({
   onTrack,
   children,
 }: EventTrackerProps) {
-  const userId = useUserId();
   const hasTracked = useRef(false);
 
   const track = useCallback(() => {
-    if (!userId) return;
     if (!itemId && eventType !== "page_view") {
       console.warn("EventTracker: itemId required for", eventType);
       return;
     }
     enqueue({ itemId, eventType, metadata });
     onTrack?.({ queued: true });
-  }, [userId, itemId, eventType, metadata, onTrack]);
+  }, [itemId, eventType, metadata, onTrack]);
 
   useEffect(() => {
-    if (autoTrack && userId && !hasTracked.current) {
+    if (autoTrack && !hasTracked.current) {
       track();
       hasTracked.current = true;
     }
-  }, [autoTrack, userId, track]);
+  }, [autoTrack, track]);
 
   useEffect(() => {
-    if (trackOnChange && userId) track();
+    if (trackOnChange) track();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, trackOnChange, ...dependencies]);
+  }, [trackOnChange, ...dependencies]);
 
   return <>{children}</>;
 }
 
 export function useTrackEvent() {
-  const userId = useUserId();
-
   return useCallback(
     ({
       itemId,
@@ -68,10 +63,9 @@ export function useTrackEvent() {
       eventType: EventType;
       metadata?: Record<string, any>;
     }) => {
-      if (!userId) return;
       enqueue({ itemId, eventType, metadata });
     },
-    [userId],
+    [],
   );
 }
 
