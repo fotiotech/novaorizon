@@ -22,7 +22,7 @@ function makeKey(
   )}`;
 }
 
-function getSessionId(): string {
+export function getAnalyticsSessionId(): string {
   if (typeof window === "undefined") return "server";
   let id = sessionStorage.getItem("analytics_sid");
   if (!id) {
@@ -35,7 +35,7 @@ function getSessionId(): string {
 export function enqueue(
   payload: Omit<QueuedEvent, "idempotencyKey" | "sessionId">,
 ) {
-  const sessionId = getSessionId();
+  const sessionId = getAnalyticsSessionId();
   const key = makeKey(payload, sessionId);
   if (QUEUE.some((q) => q.idempotencyKey === key)) return;
   QUEUE.push({ ...payload, sessionId, idempotencyKey: key });

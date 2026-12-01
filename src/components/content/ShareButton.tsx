@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/lib/api/events";
+import { getAnalyticsSessionId } from "@/app/lib/events/trackQueue";
 
 type ShareMethod =
   | "native"
@@ -69,6 +70,7 @@ export function ShareButton({
         itemId: productId,
         eventType: "share",
         metadata: { method },
+        idempotencyKey: `share:${productId}:${method}:${getAnalyticsSessionId()}:${Math.floor(Date.now() / 5000)}`,
       }).catch(() => {});
     },
     [productId],
