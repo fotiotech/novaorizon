@@ -8,6 +8,7 @@ import { getCachedBlocksForLocation } from "@/lib/content/blocks/getBlocksForLoc
 import { getCachedHeroSlides } from "@/lib/content/hero";
 import { getCachedTiles } from "@/lib/content/tiles";
 import { TileStrip } from "@/components/content/TileStrip";
+import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -23,11 +24,14 @@ export default async function HomePage() {
   ]);
 
   return (
-    <main className=" min-h-screen lg:px-1">
-      <TrustBadgeStrip badges={badges} />
-      <Hero slides={heroSlides} />
-      <TileStrip tiles={tiles} />
-      <BlockRenderer blocks={blocks} />
-    </main>
+    <>
+      <main className=" min-h-screen lg:px-1">
+        <TrustBadgeStrip badges={badges} />
+        <Hero slides={heroSlides} />
+        <TileStrip tiles={tiles} />
+        <BlockRenderer blocks={blocks} />
+      </main>
+      <Footer />
+    </>
   );
 }

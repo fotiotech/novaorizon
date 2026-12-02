@@ -968,11 +968,11 @@ export default function ProductDetailsClient({
               <div className="mt-3">{renderRatingActions("flex")}</div>
             )}
 
-            {shortDescription && (
+            {/* {shortDescription && (
               <p className="mt-2 hidden text-sm font-semibold leading-snug text-foreground/90 lg:block">
                 {shortDescription}
               </p>
-            )}
+            )} */}
           </div>
 
           {/* Row 1 / Col 2 — transactional info */}
@@ -1009,7 +1009,10 @@ export default function ProductDetailsClient({
             </div>
 
             {shortDescription && (
-              <p className="mb-2 text-sm font-semibold leading-snug text-foreground/90 lg:hidden">
+              <p
+                className="mb-2 line-clamp-2 text-sm font-semibold leading-snug text-foreground/90 lg:hidden"
+                title={shortDescription}
+              >
                 {shortDescription}
               </p>
             )}

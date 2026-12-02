@@ -3,8 +3,6 @@ import "./globals.css";
 import Providers from "./providers";
 import Script from "next/script";
 import { Geist } from "next/font/google";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import { Suspense } from "react";
 import Loading from "./loading";
 import { cn } from "@/lib/utils";
