@@ -16,12 +16,20 @@ const formatPrice = (value: number) =>
     maximumFractionDigits: 2,
   }).format(Number.isFinite(value) ? value : 0);
 
+type VariantAttribute = {
+  code: string;
+  label: string;
+  value: string;
+};
+
 type NormalizedItem = {
   id: string;
   name: string;
   image?: string;
   price: number;
   quantity: number;
+  variantLabel?: string;
+  variantAttributes: VariantAttribute[];
 };
 
 /**
@@ -45,6 +53,10 @@ function normalizeItem(raw: any, index: number): NormalizedItem {
       raw?.price ?? raw?.unitPrice ?? product?.price ?? product?.salePrice ?? 0,
     ),
     quantity: Number(raw?.quantity ?? raw?.qty ?? 1) || 1,
+    variantLabel: raw?.variantLabel || undefined,
+    variantAttributes: Array.isArray(raw?.variantAttributes)
+      ? raw.variantAttributes
+      : [],
   };
 }
 
@@ -206,6 +218,13 @@ const CartPopover = ({ open, onClose, anchorRef }: CartPopoverProps) => {
                   <p className="truncate text-sm font-medium text-foreground">
                     {item.name}
                   </p>
+                  {item.variantAttributes.length > 0 && (
+                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                      {item.variantAttributes
+                        .map((a) => `${a.label}: ${a.value}`)
+                        .join(" · ")}
+                    </p>
+                  )}
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Qty {item.quantity}
                   </p>

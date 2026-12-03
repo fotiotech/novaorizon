@@ -70,6 +70,22 @@ const CartItem = ({ item, onUpdate, onRemove, disabled }: any) => {
         )}
         <div className="flex-1 min-w-0">
           <h3 className="font-medium text-foreground truncate">{item.name}</h3>
+          {Array.isArray(item.variantAttributes) &&
+            item.variantAttributes.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {item.variantAttributes.map((attribute: any) => (
+                  <span
+                    key={attribute.code}
+                    className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+                  >
+                    <span className="font-medium text-foreground">
+                      {attribute.label}
+                    </span>
+                    <span>{attribute.value}</span>
+                  </span>
+                ))}
+              </div>
+            )}
           <p className="text-muted-foreground mt-1">
             <span className="font-bold ml-1 text-primary">
               <Prices amount={item.price} />
