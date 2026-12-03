@@ -162,7 +162,7 @@ const CartPopover = ({ open, onClose, anchorRef }: CartPopoverProps) => {
       aria-hidden={!visible}
       className={[
         "fixed right-2 top-2 z-[70] sm:right-3 sm:top-3",
-        "w-[min(22rem,calc(100vw-2rem))] overflow-hidden",
+        "w-[min(18rem,calc(100vw-2rem))] overflow-hidden",
         "rounded-xl border border-border bg-background text-foreground shadow-xl",
         "origin-top-right",
         "transition-all duration-200 ease-out",

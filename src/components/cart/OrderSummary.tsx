@@ -75,6 +75,22 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
               <p className="truncate font-medium text-foreground">
                 {item.name}
               </p>
+              {Array.isArray(item.variantAttributes) &&
+                item.variantAttributes.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {item.variantAttributes.map((attribute: any) => (
+                      <span
+                        key={attribute.code}
+                        className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                      >
+                        <span className="font-medium text-foreground">
+                          {attribute.label}
+                        </span>
+                        {attribute.value}
+                      </span>
+                    ))}
+                  </div>
+                )}
               {item.quantity > 1 && (
                 <p className="text-xs text-muted-foreground">
                   Quantity: {item.quantity} · Subtotal:{" "}

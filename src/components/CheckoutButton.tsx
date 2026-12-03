@@ -18,6 +18,7 @@ interface CheckoutProps {
   bgColor?: string;
   textColor?: string;
   product?: Product;
+  variant?: string | null;
   children: ReactNode;
 }
 
@@ -27,6 +28,7 @@ const CheckoutButton: FC<CheckoutProps> = ({
   bgColor = "bg-primary-500", // now uses theme primary
   textColor = "text-primary-foreground",
   product,
+  variant,
   children,
 }) => {
   const { data: session } = useSession();
@@ -43,7 +45,7 @@ const CheckoutButton: FC<CheckoutProps> = ({
     if (product) {
       setAdding(true);
       try {
-        await addItem(product._id, undefined, 1);
+        await addItem(product._id, variant ?? undefined, 1);
       } catch (error) {
         console.error("Failed to add product to cart:", error);
         setAdding(false);

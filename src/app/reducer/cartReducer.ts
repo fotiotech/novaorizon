@@ -7,6 +7,12 @@ export interface CartItem {
   price: number;
   quantity: number;
   variant?: string;
+  variantLabel?: string;
+  variantAttributes?: Array<{
+    code: string;
+    label: string;
+    value: string;
+  }>;
 }
 
 export interface CartState {
