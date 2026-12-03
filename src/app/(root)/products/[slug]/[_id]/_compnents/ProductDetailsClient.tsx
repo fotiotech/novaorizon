@@ -451,6 +451,7 @@ function useShippingInfo(product: any, userAddresses: any[]) {
 // ---------- Per-theme Variant Card ----------
 interface ThemeCardProps {
   value: string;
+  meta?: string;
   image?: string | null;
   price?: number | null;
   isActive: boolean;
@@ -460,6 +461,7 @@ interface ThemeCardProps {
 
 const ThemeCard: React.FC<ThemeCardProps> = ({
   value,
+  meta,
   image,
   price,
   isActive,
@@ -474,7 +476,7 @@ const ThemeCard: React.FC<ThemeCardProps> = ({
       aria-pressed={isActive}
       aria-label={value}
       title={value}
-      className={`flex w-[92px] flex-shrink-0 flex-col items-center gap-1 rounded-lg border p-1 transition-all ${
+      className={`flex w-[104px] flex-shrink-0 flex-col items-center gap-1 rounded-lg border p-1 transition-all ${
         isActive
           ? "border-2 border-primary bg-primary/5"
           : isAvailable
@@ -489,7 +491,7 @@ const ThemeCard: React.FC<ThemeCardProps> = ({
             alt={value}
             fill
             className={`object-contain ${isAvailable ? "" : "grayscale"}`}
-            sizes="92px"
+            sizes="104px"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-[10px] text-muted-foreground">
@@ -504,6 +506,18 @@ const ThemeCard: React.FC<ThemeCardProps> = ({
             : isAvailable
               ? "text-foreground"
               : "text-muted-foreground"
+        }`}
+      >
+        {value}
+      </span>
+      {meta && (
+        <span className="w-full truncate text-left text-[10px] leading-tight text-muted-foreground">
+          {meta}
+        </span>
+      )}
+      <span
+        className={`w-full truncate text-left text-[11px] font-semibold ${
+          isActive ? "text-primary" : "text-muted-foreground"
         }`}
       >
         {price != null && price > 0 ? formatPrice(price) : "—"}
@@ -602,11 +616,30 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                 const available = isAvailable(themeKey, value);
                 const img = imageFor(themeKey, value);
                 const price = priceFor(themeKey, value);
+                const representative = representativeFor(themeKey, value);
+                const meta = representative
+                  ? themeKeys
+                      .filter((key) => key !== themeKey && representative[key])
+                      .filter((key) => {
+                        const base = product?.[key];
+                        return !(
+                          base !== undefined &&
+                          base !== null &&
+                          String(base) === String(representative[key])
+                        );
+                      })
+                      .map(
+                        (key) =>
+                          `${key.charAt(0).toUpperCase() + key.slice(1)}: ${representative[key]}`,
+                      )
+                      .join(" · ")
+                  : "";
 
                 return (
                   <ThemeCard
                     key={value}
                     value={value}
+                    meta={meta}
                     image={img}
                     price={price}
                     isActive={isSelected}
@@ -875,6 +908,15 @@ export default function ProductDetailsClient({
   const baseImages = normalizeImages(baseImagesRaw);
   const variantImages = normalizeImages(matchedVariant?.images);
 
+  const selectedVariantRef = matchedVariant
+    ? String(
+        matchedVariant.variantId ??
+          matchedVariant._id ??
+          matchedVariant.sku ??
+          "",
+      ) || null
+    : null;
+
   const displayImages = useMemo(() => {
     if (variantImages.length > 0) {
       const variantSet = new Set(variantImages);
@@ -1119,19 +1161,11 @@ export default function ProductDetailsClient({
                   image: displayImages[0] || "",
                   price: displayPrice,
                 }}
-                variant={
-                  matchedVariant
-                    ? String(
-                        matchedVariant.variantId ??
-                          matchedVariant._id ??
-                          matchedVariant.sku ??
-                          "",
-                      ) || null
-                    : null
-                }
+                variant={selectedVariantRef}
               />
               <CheckoutButton
                 product={{ _id, name, price: displayPrice }}
+                variant={selectedVariantRef}
                 width="w-full"
               >
                 Checkout
