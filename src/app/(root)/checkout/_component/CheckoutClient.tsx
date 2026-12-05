@@ -26,6 +26,12 @@ import {
 } from "@/lib/api/promotions";
 import PaymentModal from "./PaymentModal";
 
+// Online payments are intentionally disabled until the gateway is fully
+// configured. Guests already use cash on delivery; signed-in customers must
+// be steered to it as well.
+const ONLINE_PAYMENTS_ENABLED =
+  process.env.NEXT_PUBLIC_ONLINE_PAYMENTS_ENABLED === "true";
+
 // ---------- Types ----------
 export type CalcShippingPrice = {
   averageDeliveryTime: string;
@@ -1159,6 +1165,13 @@ const CheckoutClient = () => {
               </div>
 
               <div className="mt-6 space-y-3">
+                {!ONLINE_PAYMENTS_ENABLED && (
+                  <div className="rounded-lg border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200">
+                    Online payment is not fully configured yet. Please place
+                    your order with <strong>Cash on delivery</strong>.
+                  </div>
+                )}
+
                 {!user ? (
                   <button
                     type="button"
@@ -1191,6 +1204,7 @@ const CheckoutClient = () => {
                         void handlePayNow();
                       }}
                       disabled={
+                        !ONLINE_PAYMENTS_ENABLED ||
                         !selectedAddressId ||
                         !selectedPaymentMethodId ||
                         items.length === 0 ||
@@ -1199,11 +1213,18 @@ const CheckoutClient = () => {
                         processing ||
                         availableCarriers.length === 0
                       }
+                      title={
+                        ONLINE_PAYMENTS_ENABLED
+                          ? undefined
+                          : "Online payment is not configured yet. Use cash on delivery."
+                      }
                       className="w-full rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {processingAction === "pay-now"
-                        ? "Processing…"
-                        : "Pay now"}
+                      {!ONLINE_PAYMENTS_ENABLED
+                        ? "Pay now unavailable"
+                        : processingAction === "pay-now"
+                          ? "Processing…"
+                          : "Pay now"}
                     </button>
 
                     <button
@@ -1221,11 +1242,17 @@ const CheckoutClient = () => {
                         processing ||
                         availableCarriers.length === 0
                       }
-                      className="w-full rounded-lg border border-border bg-background px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                      className={`w-full rounded-lg px-6 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                        ONLINE_PAYMENTS_ENABLED
+                          ? "border border-border bg-background text-foreground hover:bg-muted"
+                          : "bg-primary text-primary-foreground hover:bg-primary/90"
+                      }`}
                     >
                       {processingAction === "cash-on-delivery"
                         ? "Placing order…"
-                        : "Cash on delivery"}
+                        : ONLINE_PAYMENTS_ENABLED
+                          ? "Cash on delivery"
+                          : "Place order — Cash on delivery"}
                     </button>
                   </>
                 )}
@@ -1242,7 +1269,7 @@ const CheckoutClient = () => {
                       Select a billing address.
                     </p>
                   )}
-                  {user && !selectedPaymentMethodId && (
+                  {ONLINE_PAYMENTS_ENABLED && user && !selectedPaymentMethodId && (
                     <p className="text-destructive">Select a payment method.</p>
                   )}
                   {availableCarriers.length === 0 &&
