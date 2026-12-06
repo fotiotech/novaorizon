@@ -88,6 +88,7 @@ export interface ResolvedBlock {
     name: string;
     location: BlockLocation;
     display: string;
+    sourceType?: string;
     heading: ResolvedHeading;
     displayConfig: ResolvedDisplayConfig;
     sourceStyles: ResolvedSourceStyles;
@@ -95,4 +96,9 @@ export interface ResolvedBlock {
     limit: number;
   };
   items: NormalizedContentItem[];
+  tabs?: Array<{
+    name: string;
+    contentType: NormalizedContentItem["contentType"];
+    items: NormalizedContentItem[];
+  }>;
 }

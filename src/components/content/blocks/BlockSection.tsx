@@ -311,7 +311,7 @@ function MasonryLayout({
 }
 
 function CardBlock({ data }: { data: ResolvedBlock }) {
-  const { block, items } = data;
+  const { block, items, tabs } = data;
   const dc = block.displayConfig;
   const ss = block.sourceStyles;
 
@@ -328,10 +328,10 @@ function CardBlock({ data }: { data: ResolvedBlock }) {
         <SectionHeading data={data} />
       </div>
       {isCarousel ? (
-        renderCardBody(block.display, items, dc, ss)
+        renderCardBody(block.display, items, dc, ss, tabs)
       ) : (
         <div className="px-3">
-          {renderCardBody(block.display, items, dc, ss)}
+          {renderCardBody(block.display, items, dc, ss, tabs)}
         </div>
       )}
     </section>
@@ -347,6 +347,7 @@ function renderCardBody(
   items: NormalizedContentItem[],
   dc: ResolvedDisplayConfig,
   ss: ResolvedBlock["block"]["sourceStyles"],
+  tabs?: ResolvedBlock["tabs"],
 ) {
   const cardProps = buildCardProps(dc, ss);
 
@@ -356,6 +357,18 @@ function renderCardBody(
         <CarouselRail
           items={items}
           showImages={true}
+          gap={dc.gap}
+          cardOverride={cardProps}
+        />
+      );
+
+    case "carousel-tabs":
+      return tabs?.length ? (
+        <TabbedCarousel tabs={tabs} dc={dc} cardProps={cardProps} />
+      ) : (
+        <CarouselRail
+          items={items}
+          showImages
           gap={dc.gap}
           cardOverride={cardProps}
         />
@@ -403,6 +416,48 @@ function renderCardBody(
         </div>
       );
   }
+}
+
+function TabbedCarousel({
+  tabs,
+  dc,
+  cardProps,
+}: {
+  tabs: NonNullable<ResolvedBlock["tabs"]>;
+  dc: ResolvedDisplayConfig;
+  cardProps: SharedCardProps;
+}) {
+  const [selected, setSelected] = useState(0);
+  const activeIndex = Math.min(selected, tabs.length - 1);
+  const active = tabs[activeIndex];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2 overflow-x-auto px-3 pb-1">
+        {tabs.map((tab, index) => (
+          <button
+            key={`${tab.contentType}:${tab.name}:${index}`}
+            type="button"
+            onClick={() => setSelected(index)}
+            aria-pressed={index === activeIndex}
+            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+              index === activeIndex
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border bg-background text-foreground hover:bg-muted"
+            }`}
+          >
+            {tab.name}
+          </button>
+        ))}
+      </div>
+      <CarouselRail
+        items={active.items}
+        showImages
+        gap={dc.gap}
+        cardOverride={cardProps}
+      />
+    </div>
+  );
 }
 
 function ListLayout({
