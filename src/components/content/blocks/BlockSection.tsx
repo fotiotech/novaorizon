@@ -317,7 +317,8 @@ function CardBlock({ data }: { data: ResolvedBlock }) {
 
   if (items.length === 0) return null;
 
-  const isCarousel = block.display === "carousel";
+  const isCarousel =
+    block.display === "carousel" || block.display === "carousel-tabs";
 
   return (
     <section
