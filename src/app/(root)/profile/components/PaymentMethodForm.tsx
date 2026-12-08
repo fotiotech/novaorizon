@@ -24,13 +24,12 @@ const METHOD_OPTIONS: { value: MethodType; label: string; hint: string }[] = [
 ];
 
 /**
- * IMPORTANT: these values must match MOBILE_MONEY_PROVIDERS
- * in `@/models/PaymentMethod` and the Zod enum in `@/app/actions/payment`.
+ * These values must match the payment-method API's provider enum.
  */
 const MOBILE_MONEY_OPTIONS = [
-  { value: "CM_MTNMOBILEMONEY", label: "MTN Mobile Money" },
-  { value: "CM_ORANGEMONEY", label: "Orange Money" },
-  { value: "CM_EUMM", label: "Express Union Mobile Money" },
+  { value: "MTN", label: "MTN Mobile Money" },
+  { value: "Orange", label: "Orange Money" },
+  { value: "Express Union", label: "Express Union Mobile Money" },
 ] as const;
 
 const inputClass =
