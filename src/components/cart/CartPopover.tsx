@@ -28,6 +28,8 @@ type NormalizedItem = {
   image?: string;
   price: number;
   quantity: number;
+  sellerListingId?: string;
+  storeName?: string;
   variantLabel?: string;
   variantAttributes: VariantAttribute[];
 };
@@ -53,6 +55,10 @@ function normalizeItem(raw: any, index: number): NormalizedItem {
       raw?.price ?? raw?.unitPrice ?? product?.price ?? product?.salePrice ?? 0,
     ),
     quantity: Number(raw?.quantity ?? raw?.qty ?? 1) || 1,
+    sellerListingId: raw?.sellerListingId
+      ? String(raw.sellerListingId)
+      : undefined,
+    storeName: raw?.storeName ? String(raw.storeName) : undefined,
     variantLabel: raw?.variantLabel || undefined,
     variantAttributes: Array.isArray(raw?.variantAttributes)
       ? raw.variantAttributes
@@ -223,6 +229,11 @@ const CartPopover = ({ open, onClose, anchorRef }: CartPopoverProps) => {
                       {item.variantAttributes
                         .map((a) => `${a.label}: ${a.value}`)
                         .join(" · ")}
+                    </p>
+                  )}
+                  {item.storeName && (
+                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                      Sold by {item.storeName}
                     </p>
                   )}
                   <p className="mt-0.5 text-xs text-muted-foreground">

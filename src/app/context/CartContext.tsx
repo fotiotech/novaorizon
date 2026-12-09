@@ -30,6 +30,7 @@ interface CartContextType extends CartState {
     productId: string,
     variant?: string,
     quantity?: number,
+    sellerListingId?: string,
   ) => Promise<void>;
   updateItem: (itemId: string, quantity: number) => Promise<void>;
   removeItem: (itemId: string) => Promise<void>;
@@ -121,7 +122,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [user?.id, refreshCart]);
 
   const addItem = useCallback(
-    async (productId: string, variant?: string, quantity: number = 1) => {
+    async (
+      productId: string,
+      variant?: string,
+      quantity: number = 1,
+      sellerListingId?: string,
+    ) => {
       const identifier = getIdentifier();
       if (!identifier.userId && !identifier.sessionId)
         throw new Error("No identifier");
@@ -131,6 +137,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
           productId,
           variant,
           quantity,
+          sellerListingId,
         });
         if (result.success && result.cart) {
           dispatch({ type: "SET_CART", payload: result.cart });

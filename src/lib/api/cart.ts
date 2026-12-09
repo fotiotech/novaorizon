@@ -10,6 +10,7 @@ import api from "@/lib/api";
 export interface CartItemInput {
   productId: string;
   variant?: string;
+  sellerListingId?: string;
   quantity: number;
 }
 
@@ -60,6 +61,7 @@ export async function addToCart(
     const res = await api.post<{ data: any }>("/cart/items", {
       productId: input.productId,
       variant: input.variant,
+      sellerListingId: input.sellerListingId,
       quantity: input.quantity,
     });
     return { success: true, cart: res.data?.data };

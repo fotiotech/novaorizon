@@ -382,9 +382,9 @@ const ProfileClient = () => {
               </Link>
 
               {/* Seller */}
-              {user.role === "seller" ? (
+              {user.role === "seller" || user.role === "admin" ? (
                 <Link
-                  href="https://novaorizon-seller.vercel.app"
+                  href="https://admin.novaorizon.com/seller/catalog"
                   className="flex items-center p-3 rounded-lg hover:bg-muted/50 transition-colors group"
                 >
                   <svg
@@ -413,7 +413,7 @@ const ProfileClient = () => {
                 </Link>
               ) : (
                 <Link
-                  href="https://novaorizon-seller.vercel.app/auth/sign_up"
+                  href="https://admin.novaorizon.com/seller/apply"
                   className="flex items-center p-3 rounded-lg hover:bg-muted/50 transition-colors group"
                 >
                   <svg
@@ -437,7 +437,7 @@ const ProfileClient = () => {
                     />
                   </svg>
                   <span className="text-foreground group-hover:text-blue-600">
-                    Become Seller
+                    Sell on novaorizon
                   </span>
                 </Link>
               )}

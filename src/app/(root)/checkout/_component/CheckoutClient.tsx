@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { useCart } from "@/app/context/CartContext";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -143,7 +143,7 @@ const Field: React.FC<{
 
 const CheckoutClient = () => {
   const { user, addresses, paymentMethods, loading } = useUserData();
-  const { items, subtotal, tax, discount } = useCart();
+  const { items, tax, discount } = useCart();
   const router = useRouter();
 
   // ---------- Promotion state ----------
@@ -190,11 +190,144 @@ const CheckoutClient = () => {
     firstName: "",
     lastName: "",
     email: "",
+    phone: "",
     street: "",
     city: "",
     state: "",
     country: "",
   });
+  const [deliveryPhone, setDeliveryPhone] = useState("");
+
+  useEffect(() => {
+    if (deliveryPhone) return;
+    const phone = (user as any)?.phone;
+    if (phone) {
+      setDeliveryPhone(
+        typeof phone === "string" ? phone : String(phone.e164 || phone.number || ""),
+      );
+    }
+  }, [user, deliveryPhone]);
+
+  const marketplaceDelivery = useMemo(() => {
+    const productsById = new Map(
+      cartProducts.map((product: any) => [String(product?._id ?? product?.id ?? ""), product]),
+    );
+    const groups = new Map<string, any>();
+    const legacyProductIds = new Set<string>();
+    let listedLineCount = 0;
+    let legacyLineCount = 0;
+    let unavailableSellerLineCount = 0;
+    let currentSubtotal = 0;
+    const itemPrices: Record<string, number> = {};
+
+    for (const item of items) {
+      const itemKey = String(item._id ?? item.productId);
+      const product: any = productsById.get(String(item.productId));
+      if (!product) {
+        const fallback = Number(item.price) || 0;
+        itemPrices[itemKey] = fallback;
+        currentSubtotal += fallback * Number(item.quantity || 0);
+        continue;
+      }
+      const variant = item.variant
+        ? (product.variants ?? []).find((entry: any) =>
+            [entry?.variantId, entry?._id, entry?.sku, entry?.value]
+              .filter(Boolean)
+              .some((value: unknown) => String(value) === String(item.variant)),
+          )
+        : null;
+      const offers: any[] = variant?.sellerOffers ?? product.sellerOffers ?? [];
+      const selectedListingId = item.sellerListingId ? String(item.sellerListingId) : "";
+      const sorted = [...offers]
+        .filter((entry) => !selectedListingId || String(entry.sellerListingId ?? entry._id) === selectedListingId)
+        .sort((a, b) => Number(a.price) - Number(b.price));
+      if (selectedListingId && sorted.length === 0) {
+        unavailableSellerLineCount += 1;
+        const fallback = Number(item.price) || 0;
+        itemPrices[itemKey] = fallback;
+        currentSubtotal += fallback * Number(item.quantity || 0);
+        continue;
+      }
+      const offer = sorted.find((entry) => Number(entry.availableQuantity) >= Number(item.quantity));
+      if (sorted.length > 0 && !offer) {
+        unavailableSellerLineCount += 1;
+        const fallback = Number(sorted[0].price) || Number(item.price) || 0;
+        itemPrices[itemKey] = fallback;
+        currentSubtotal += fallback * Number(item.quantity || 0);
+        continue;
+      }
+      if (!offer?.sellerId) {
+        legacyLineCount += 1;
+        legacyProductIds.add(String(item.productId));
+        const price = Number(variant?.price) || Number(product.price) || Number(product.listPrice) || Number(item.price) || 0;
+        itemPrices[itemKey] = price;
+        currentSubtotal += price * Number(item.quantity || 0);
+        continue;
+      }
+      listedLineCount += 1;
+      const unitPrice = Number(offer.price) || 0;
+      itemPrices[itemKey] = unitPrice;
+      currentSubtotal += unitPrice * Number(item.quantity || 0);
+      const key = String(offer.sellerId);
+      const group = groups.get(key) ?? {
+        sellerId: key,
+        sellerName: offer.sellerName || "Novaorizon store",
+        subtotal: 0,
+        deliveryFee: Number(offer.deliveryFee) || 0,
+        freeDeliveryThreshold:
+          offer.freeDeliveryThreshold == null ? null : Number(offer.freeDeliveryThreshold),
+        estimateDays: Number(offer.estimatedDeliveryDays) || 3,
+        deliveryRegions: Array.isArray(offer.deliveryRegions)
+          ? offer.deliveryRegions.filter(Boolean)
+          : [],
+        deliveryInstructions: offer.deliveryInstructions || "",
+      };
+      group.subtotal += (Number(offer.price) || 0) * Number(item.quantity || 0);
+      groups.set(key, group);
+    }
+
+    const rows = Array.from(groups.values()).map((group) => ({
+      ...group,
+      deliveryFee:
+        group.freeDeliveryThreshold !== null &&
+        Number.isFinite(group.freeDeliveryThreshold) &&
+        group.subtotal >= group.freeDeliveryThreshold
+          ? 0
+          : group.deliveryFee,
+    }));
+    return {
+      groups: rows,
+      subtotal: currentSubtotal,
+      itemPrices,
+      listedLineCount,
+      legacyLineCount,
+      unavailableSellerLineCount,
+      legacyProductIds,
+      shippingCost: rows.reduce((sum, group) => sum + group.deliveryFee, 0),
+    };
+  }, [items, cartProducts]);
+
+  const checkoutSubtotal = marketplaceDelivery.subtotal;
+
+  const isSellerMarketplaceCart = marketplaceDelivery.listedLineCount > 0;
+  const hasMixedSellerCart =
+    isSellerMarketplaceCart && marketplaceDelivery.legacyLineCount > 0;
+  const sellerOnlyCart =
+    isSellerMarketplaceCart && marketplaceDelivery.legacyLineCount === 0;
+  const checkoutShippingCost =
+    marketplaceDelivery.shippingCost +
+    (marketplaceDelivery.legacyLineCount > 0
+      ? Number(shippingPrice?.shippingPrice) || 0
+      : 0);
+  const contactPhone = user ? deliveryPhone : guestForm.phone;
+  const shippingReady =
+    !loadingProducts &&
+    marketplaceDelivery.unavailableSellerLineCount === 0 &&
+    (sellerOnlyCart
+      ? true
+      : hasMixedSellerCart
+        ? false
+        : availableCarriers.length > 0);
 
   // ---------- Ref for synchronous processing lock ----------
   const processingRef = useRef(false);
@@ -232,13 +365,13 @@ const CheckoutClient = () => {
         return {
           productId: String(item.productId),
           quantity: item.quantity,
-          unitPrice: item.price,
+          unitPrice: marketplaceDelivery.itemPrices[String(item._id ?? item.productId)] ?? item.price,
           categoryIds,
           brandId,
         };
       }),
-      subtotal,
-      shippingCost: shippingPrice?.shippingPrice || 0,
+      subtotal: checkoutSubtotal,
+      shippingCost: checkoutShippingCost,
     };
   };
 
@@ -283,8 +416,8 @@ const CheckoutClient = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     items,
-    subtotal,
-    shippingPrice?.shippingPrice,
+    checkoutSubtotal,
+    checkoutShippingCost,
     appliedCodes,
     (user as any)?.id,
     cartProducts,
@@ -382,14 +515,17 @@ const CheckoutClient = () => {
 
   // Compute available carriers
   useEffect(() => {
-    if (cartProducts.length === 0) {
+    const legacyProducts = cartProducts.filter((product: any) =>
+      marketplaceDelivery.legacyProductIds.has(String(product?._id ?? product?.id ?? "")),
+    );
+    if (legacyProducts.length === 0) {
       setAvailableCarriers([]);
       setSelectedCarrierId("");
-      setCarrierReason("no-products");
+      setCarrierReason(isSellerMarketplaceCart ? "ok" : "no-products");
       return;
     }
 
-    const carrierSets = cartProducts.map((p) =>
+    const carrierSets = legacyProducts.map((p) =>
       normalizeCarrierIds(p?.carrier),
     );
 
@@ -462,10 +598,14 @@ const CheckoutClient = () => {
     };
 
     fetchCarriers();
-  }, [cartProducts, addresses, selectedAddressId]);
+  }, [cartProducts, addresses, selectedAddressId, marketplaceDelivery, isSellerMarketplaceCart]);
 
   // Calculate shipping
   useEffect(() => {
+    if (marketplaceDelivery.legacyLineCount === 0) {
+      setShippingPrice(null);
+      return;
+    }
     if (!selectedCarrierId || !selectedAddressId) {
       setShippingPrice(null);
       return;
@@ -495,7 +635,7 @@ const CheckoutClient = () => {
         toast.error("Failed to calculate shipping cost.");
       })
       .finally(() => setShippingLoading(false));
-  }, [selectedCarrierId, selectedAddressId, addresses, availableCarriers]);
+  }, [selectedCarrierId, selectedAddressId, addresses, availableCarriers, marketplaceDelivery.legacyLineCount]);
 
   const selectedAddress = addresses.find(
     (a: any) => a._id?.toString() === selectedAddressId,
@@ -526,7 +666,8 @@ const CheckoutClient = () => {
     guestForm.email &&
     guestForm.street &&
     guestForm.city &&
-    guestForm.country;
+    guestForm.country &&
+    (!isSellerMarketplaceCart || guestForm.phone);
 
   /**
    * The browser only chooses what to buy, where to ship it, and how to
@@ -543,16 +684,23 @@ const CheckoutClient = () => {
       productId: String(item.productId),
       quantity: Number(item.quantity),
       variant: item.variant ? String(item.variant) : undefined,
+      sellerListingId: item.sellerListingId ? String(item.sellerListingId) : undefined,
     })),
     appliedCodes,
-    carrierId: selectedCarrierId || undefined,
+    carrierId:
+      marketplaceDelivery.legacyLineCount > 0
+        ? selectedCarrierId || undefined
+        : undefined,
+    customerPhone: contactPhone || undefined,
     shippingAddress: {
       street: addressData.street,
       city: addressData.city,
       region: addressData.region,
       address: addressData.address,
       country: addressData.country,
-      carrier: shippingPrice?.carrierName || "",
+      carrier: sellerOnlyCart
+        ? "Seller-coordinated delivery"
+        : shippingPrice?.carrierName || "",
     },
     billingAddress: {
       street: addressData.street,
@@ -569,6 +717,7 @@ const CheckoutClient = () => {
           firstName: guestForm.firstName,
           lastName: guestForm.lastName,
           email: guestForm.email,
+          phone: guestForm.phone,
         }
       : undefined,
   });
@@ -715,6 +864,13 @@ const CheckoutClient = () => {
       toast.error(
         "Please enter your guest details and address, and ensure your cart is not empty.",
       );
+      processingRef.current = false;
+      setProcessing(false);
+      setProcessingAction(null);
+      return;
+    }
+    if (isSellerMarketplaceCart && !String(contactPhone || "").trim()) {
+      toast.error("Add a phone number so the store can coordinate delivery.");
       processingRef.current = false;
       setProcessing(false);
       setProcessingAction(null);
@@ -896,15 +1052,78 @@ const CheckoutClient = () => {
                   </Link>
                 </div>
               )}
+              {isSellerMarketplaceCart && (
+                <div className="mt-4">
+                  <Field label="Phone number for delivery">
+                    <input
+                      type="tel"
+                      value={user ? deliveryPhone : guestForm.phone}
+                      onChange={(e) =>
+                        user
+                          ? setDeliveryPhone(e.target.value)
+                          : setGuestForm((p) => ({ ...p, phone: e.target.value }))
+                      }
+                      placeholder="+237 6XX XXX XXX"
+                      className={inputClass}
+                    />
+                  </Field>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Stores use this number to coordinate delivery and cash on delivery.
+                  </p>
+                </div>
+              )}
             </Section>
 
             {/* Shipping */}
             <Section
               step={2}
               title="Shipping"
-              subtitle="Select your preferred carrier."
+              subtitle={
+                sellerOnlyCart
+                  ? "Each store arranges delivery for its items."
+                  : "Select your preferred carrier."
+              }
             >
-              {selectedAddress || !user ? (
+              {marketplaceDelivery.unavailableSellerLineCount > 0 && (
+                <div className="mb-3 rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                  A store offer in your cart is no longer available. Remove that item and choose a current offer again.
+                </div>
+              )}
+              {sellerOnlyCart ? (
+                <div className="space-y-3">
+                  <div className="rounded-lg bg-muted/40 px-3 py-3 text-sm text-muted-foreground">
+                    Stores arrange delivery directly and collect cash when each package arrives.
+                  </div>
+                  {marketplaceDelivery.groups.map((group: any) => (
+                    <div
+                      key={group.sellerId}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm"
+                    >
+                      <div>
+                        <p className="font-medium text-foreground">{group.sellerName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Estimated delivery: {group.estimateDays} day(s)
+                        </p>
+                        {group.deliveryRegions.length > 0 && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Delivers to {group.deliveryRegions.join(", ")}
+                          </p>
+                        )}
+                        {group.deliveryInstructions && (
+                          <p className="mt-1 text-xs text-muted-foreground">{group.deliveryInstructions}</p>
+                        )}
+                      </div>
+                      <span className="shrink-0 font-semibold text-foreground">
+                        {group.deliveryFee > 0 ? `${group.deliveryFee} CFA` : "Free"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : hasMixedSellerCart ? (
+                <div className="rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                  Store offers and Novaorizon-managed items need separate checkouts for now.
+                </div>
+              ) : selectedAddress || !user ? (
                 <div className="space-y-3">
                   {loadingProducts || carrierLoading ? (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -982,12 +1201,18 @@ const CheckoutClient = () => {
               step={3}
               title="Payment"
               subtitle={
-                !user
+                isSellerMarketplaceCart
+                  ? "Cash on delivery only. Each store collects its order total at delivery."
+                  : !user
                   ? "Guest checkout pays with cash on delivery."
                   : "Choose how you'd like to pay."
               }
             >
-              {!user && paymentMethods.length === 0 ? (
+              {isSellerMarketplaceCart ? (
+                <div className="rounded-lg bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+                  Pay each store in cash when its package arrives. Stores coordinate delivery and receive payment directly.
+                </div>
+              ) : !user && paymentMethods.length === 0 ? (
                 <div className="rounded-lg bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
                   Cash on delivery is the only option for guest checkout.
                 </div>
@@ -1157,7 +1382,18 @@ const CheckoutClient = () => {
                   </div>
                 ) : (
                   <OrderSummary
-                    shippingPrice={shippingPrice}
+                    subtotalOverride={checkoutSubtotal}
+                    itemPrices={marketplaceDelivery.itemPrices}
+                    shippingPrice={
+                      sellerOnlyCart
+                        ? {
+                            shippingPrice: checkoutShippingCost,
+                            averageDeliveryTime: "Delivery arranged by each store",
+                            basePrice: checkoutShippingCost,
+                            region: addressData.region,
+                          }
+                        : shippingPrice
+                    }
                     discount={discountResult?.totalDiscount ?? discount}
                     appliedPromotions={discountResult?.applied ?? []}
                   />
@@ -1172,7 +1408,7 @@ const CheckoutClient = () => {
                   </div>
                 )}
 
-                {!user ? (
+                {!user || isSellerMarketplaceCart ? (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -1186,7 +1422,9 @@ const CheckoutClient = () => {
                       shippingLoading ||
                       promoLoading ||
                       processing ||
-                      availableCarriers.length === 0
+                      !shippingReady ||
+                      hasMixedSellerCart ||
+                      (isSellerMarketplaceCart && !String(contactPhone || "").trim())
                     }
                     className="w-full rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -1211,7 +1449,7 @@ const CheckoutClient = () => {
                         shippingLoading ||
                         promoLoading ||
                         processing ||
-                        availableCarriers.length === 0
+                        !shippingReady
                       }
                       title={
                         ONLINE_PAYMENTS_ENABLED
@@ -1240,7 +1478,9 @@ const CheckoutClient = () => {
                         shippingLoading ||
                         promoLoading ||
                         processing ||
-                        availableCarriers.length === 0
+                        !shippingReady ||
+                        hasMixedSellerCart ||
+                        (isSellerMarketplaceCart && !String(contactPhone || "").trim())
                       }
                       className={`w-full rounded-lg px-6 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                         ONLINE_PAYMENTS_ENABLED

@@ -89,8 +89,10 @@ const OrderDetailsSheet: React.FC<OrderDetailsSheetProps> = ({
   const statusColor = (status: string) => {
     const map: Record<string, string> = {
       pending: "bg-yellow-100 text-yellow-800",
+      confirmed: "bg-blue-100 text-blue-800",
       processing: "bg-blue-100 text-blue-800",
       shipped: "bg-indigo-100 text-indigo-800",
+      delivered: "bg-green-100 text-green-800",
       "in transit": "bg-purple-100 text-purple-800",
       completed: "bg-green-100 text-green-800",
       cancelled: "bg-red-100 text-red-800",
@@ -104,6 +106,7 @@ const OrderDetailsSheet: React.FC<OrderDetailsSheetProps> = ({
     const map: Record<string, string> = {
       pending: "bg-yellow-100 text-yellow-800",
       cod_pending: "bg-orange-100 text-orange-800",
+      partially_paid: "bg-amber-100 text-amber-800",
       paid: "bg-green-100 text-green-800",
       failed: "bg-red-100 text-red-800",
       cancelled: "bg-gray-100 text-gray-800",
@@ -194,6 +197,70 @@ const OrderDetailsContent: React.FC<OrderDetailsContentProps> = ({
         </span>
       </div>
 
+      {Array.isArray(order.sellerFulfillments) && order.sellerFulfillments.length > 0 && (
+        <section className="rounded-xl border border-border bg-muted/20 p-4">
+          <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Seller delivery and cash collection
+          </h3>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            Each store allocation includes its delivery fee. For COD orders, the customer pays the store directly when the package arrives.
+          </p>
+          <div className="mt-3 divide-y divide-border">
+            {order.sellerFulfillments.map((fulfillment: any) => {
+              const isCod = String(fulfillment.payment?.method ?? "")
+                .toLowerCase()
+                .replace(/[^a-z]/g, "") === "cashondelivery";
+              const paymentState = isCod
+                ? fulfillment.codStatus === "collected" ? "COD collected" : "COD due"
+                : String(fulfillment.payment?.status ?? "Payment pending").replace(/_/g, " ");
+              const returnMessage = fulfillment.returnStatus === "approved_for_return"
+                ? "Return approved. The store will refund you after it receives and verifies the items."
+                : fulfillment.returnStatus === "seller_refund_due"
+                  ? `Returned items were verified. Your ${isCod ? "COD " : ""}refund is due.`
+                  : fulfillment.returnStatus === "refunded"
+                    ? `The store recorded your ${isCod ? "cash " : ""}refund.`
+                    : null;
+
+              return (
+                <div key={fulfillment.id} className="grid gap-3 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+                          <path d="M3 10h18M5 10v9h14v-9M4 10l2-6h12l2 6M9 19v-5h6v5" />
+                        </svg>
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{fulfillment.sellerName || "Store"}</p>
+                        <p className="mt-0.5 text-xs capitalize text-muted-foreground">
+                          {String(fulfillment.status ?? "unknown").replace(/_/g, " ")} · {paymentState}
+                        </p>
+                      </div>
+                    </div>
+                    {fulfillment.deliveryInstructions && (
+                      <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{fulfillment.deliveryInstructions}</p>
+                    )}
+                    {returnMessage && (
+                      <p className={`mt-2 text-xs font-medium ${fulfillment.returnStatus === "refunded" ? "text-emerald-700" : "text-amber-700"}`}>
+                        {returnMessage}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3 sm:block sm:text-right">
+                    <p className="font-semibold">
+                      {fulfillment.status === "cancelled"
+                        ? "Delivery cancelled"
+                        : `${Number(fulfillment.payment?.amount ?? fulfillment.codAmount).toLocaleString()} CFA`}
+                    </p>
+                    {fulfillment.status !== "cancelled" && <p className="text-xs text-muted-foreground">Includes {Number(fulfillment.deliveryFee ?? 0).toLocaleString()} CFA delivery</p>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Progress / terminal message */}
       {!isTerminalState && currentStepIdx >= 0 ? (
         <div>
@@ -254,9 +321,15 @@ const OrderDetailsContent: React.FC<OrderDetailsContentProps> = ({
           <p className="text-xs text-destructive/80 mt-1">
             {normalizedStatus === "cancelled"
               ? "The order was cancelled and will not be processed."
-              : normalizedStatus === "return_requested"
-                ? "A return has been requested. Our team will review it and contact you."
-                : "The order was returned. Please contact support if you have any questions."}
+              : order.returnStatus === "approved_for_return"
+                ? "Your return was approved. Refund follows after the store receives and verifies the items."
+                : order.returnStatus === "items_verified"
+                  ? "The returned items were verified. Your refund is now due."
+                  : order.returnStatus === "refunded"
+                    ? "Your refund has been completed."
+                    : normalizedStatus === "return_requested"
+                      ? "A return has been requested. Our team will review it and contact you."
+                      : "The order was returned. Please contact support if you have any questions."}
           </p>
         </div>
       ) : null}
@@ -383,11 +456,14 @@ const OrderDetailsContent: React.FC<OrderDetailsContentProps> = ({
               <tbody className="divide-y divide-border">
                 {order.products?.map((item: any, idx: number) => (
                   <tr key={idx}>
-                    <td className="px-3 py-2">{item.name}</td>
-                    <td className="px-3 py-2">{item.quantity}</td>
-                    <td className="px-3 py-2">{item.price} CFA</td>
                     <td className="px-3 py-2">
-                      {item.price * item.quantity} CFA
+                      {item.name}{item.sellerName ? ` · ${item.sellerName}` : ""}
+                      {item.sellerCancelled && <span className="ml-2 text-xs text-destructive">Cancelled by seller</span>}
+                    </td>
+                    <td className="px-3 py-2">{item.quantity}</td>
+                    <td className="px-3 py-2">{item.sellerCancelled ? "—" : `${item.price} CFA`}</td>
+                    <td className="px-3 py-2">
+                      {item.sellerCancelled ? "Cancelled" : `${item.price * item.quantity} CFA`}
                     </td>
                   </tr>
                 ))}
@@ -398,13 +474,21 @@ const OrderDetailsContent: React.FC<OrderDetailsContentProps> = ({
       </div>
 
       {/* Complete Payment CTA */}
-      {order.paymentStatus !== "paid" && (
+      {order.paymentStatus !== "paid" && order.paymentMethod !== "CashOnDelivery" && (
         <Link
           href={`/checkout/payment?payment_ref=${order.orderNumber}&paymentMethod=${order.paymentMethod}`}
           className="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-lg transition-colors font-medium"
         >
           Complete Payment
         </Link>
+      )}
+
+      {order.paymentMethod === "CashOnDelivery" && !["paid", "cancelled"].includes(order.paymentStatus) && (
+        <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+          {order.sellerFulfillments?.length
+            ? "No online payment is due. Pay each seller directly in cash when their items are delivered."
+            : "Cash on delivery is selected. Pay when the order arrives."}
+        </p>
       )}
 
       {/* Invoice */}

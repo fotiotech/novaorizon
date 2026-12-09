@@ -21,6 +21,7 @@ const ReturnsClient = () => {
   const [returnReason, setReturnReason] = useState("");
   const [submittingReturn, setSubmittingReturn] = useState(false);
   const [returnSuccess, setReturnSuccess] = useState(false);
+  const [returnError, setReturnError] = useState<string | null>(null);
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,19 +55,25 @@ const ReturnsClient = () => {
   const handleRequestReturn = async () => {
     if (!order?.orderNumber) return;
     setSubmittingReturn(true);
-    const result = await requestReturn(order.orderNumber, returnReason);
-    setSubmittingReturn(false);
-
-    if (result.success) {
-      setOrder((prev: any) => ({
-        ...prev,
-        orderStatus: "return_requested",
-        returnReason: returnReason || prev.returnReason,
-      }));
-      setReturnReason("");
-      setReturnSuccess(true);
-    } else {
-      alert(result.error || "Unable to submit return request.");
+    setReturnError(null);
+    try {
+      const result = await requestReturn(order.orderNumber, returnReason);
+      if (result.success) {
+        setOrder((prev: any) => ({
+          ...prev,
+          orderStatus: "return_requested",
+          returnStatus: "requested",
+          returnReason: returnReason || prev.returnReason,
+        }));
+        setReturnReason("");
+        setReturnSuccess(true);
+      } else {
+        setReturnError(result.error || "Unable to submit return request.");
+      }
+    } catch (requestError: any) {
+      setReturnError(requestError?.message || "Unable to submit return request.");
+    } finally {
+      setSubmittingReturn(false);
     }
   };
 
@@ -150,7 +157,7 @@ const ReturnsClient = () => {
         )}
 
         {state === "found" && order && (
-          <div className="mt-8 bg-white rounded-xl shadow-sm p-6">
+          <div className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap gap-3 mb-6">
               <span
                 className={`px-3 py-1 rounded-full text-sm font-medium ${statusColor(
@@ -170,9 +177,21 @@ const ReturnsClient = () => {
               </span>
             </div>
 
+            {order.returnStatus && order.returnStatus !== "not_requested" && (
+              <div className="mb-6 rounded-xl border border-amber-500/25 bg-amber-500/5 p-4" role="status" aria-live="polite">
+                <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                  {order.returnStatus === "requested" && "Your return request is waiting for review."}
+                  {order.returnStatus === "approved_for_return" && "Your return was approved. The store will refund you after it receives and verifies the returned items."}
+                  {order.returnStatus === "items_verified" && "The returned items were received and verified. Your refund is now due."}
+                  {order.returnStatus === "refunded" && "Your refund has been completed."}
+                  {order.returnStatus === "rejected" && "Your return request was declined."}
+                </p>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div>
-                <h3 className="text-sm font-medium text-gray-500">
+                <h3 className="text-sm font-semibold text-muted-foreground">
                   Order Details
                 </h3>
                 <div className="mt-2 space-y-1 text-sm">
@@ -192,7 +211,7 @@ const ReturnsClient = () => {
               </div>
 
               <div>
-                <h3 className="text-sm font-medium text-gray-500">
+                <h3 className="text-sm font-semibold text-muted-foreground">
                   Shipping Address
                 </h3>
                 <div className="mt-2 text-sm">
@@ -205,7 +224,7 @@ const ReturnsClient = () => {
             </div>
 
             <div className="mb-6">
-              <h3 className="text-sm font-medium text-gray-500 mb-3">
+                <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
                 Products
               </h3>
               <div className="border rounded-lg overflow-hidden">
@@ -243,8 +262,8 @@ const ReturnsClient = () => {
             </div>
 
             {returnSuccess && (
-              <div className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4">
-                <p className="text-sm text-green-800">
+              <div className="mb-6 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4" role="status" aria-live="polite">
+                <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
                   Your return request has been submitted. We&apos;ll review it
                   and get back to you shortly.
                 </p>
@@ -252,31 +271,41 @@ const ReturnsClient = () => {
             )}
 
             {canRequestReturn && !returnSuccess && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                <h3 className="text-sm font-medium text-amber-700">
+              <div className="rounded-xl border border-border bg-muted/30 p-4">
+                <h3 className="text-sm font-semibold text-foreground">
                   Request a return
                 </h3>
+                {order.sellerFulfillments?.length > 0 && (
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    For COD orders, the store handles the cash refund after it receives and verifies the returned items.
+                  </p>
+                )}
+                <label htmlFor="return-reason" className="mt-3 block text-xs font-medium text-muted-foreground">
+                  Reason for return
+                </label>
                 <textarea
+                  id="return-reason"
                   value={returnReason}
-                  onChange={(e) => setReturnReason(e.target.value)}
-                  placeholder="Tell us why you want to return this order..."
-                  className="mt-3 w-full rounded-md border border-amber-300 bg-white px-3 py-2 text-sm text-gray-700 outline-none focus:border-amber-500"
-                  rows={4}
+                  onChange={(e) => { setReturnReason(e.target.value); setReturnError(null); }}
+                  placeholder="Tell us why you want to return this order"
+                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
+                  rows={3}
                 />
+                {returnError && <p className="mt-2 text-sm text-destructive" role="alert">{returnError}</p>}
                 <button
                   type="button"
                   onClick={handleRequestReturn}
                   disabled={submittingReturn}
-                  className="mt-3 rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60"
+                  className="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
                 >
-                  {submittingReturn ? "Submitting..." : "Submit return request"}
+                  {submittingReturn ? "Submitting…" : "Submit return request"}
                 </button>
               </div>
             )}
 
             {!canRequestReturn && !returnSuccess && (
-              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                <p className="text-sm text-gray-600">
+              <div className="rounded-xl border border-border bg-muted/30 p-4">
+                <p className="text-sm text-muted-foreground">
                   {order.paymentStatus !== "paid"
                     ? "Only paid orders can be returned or refunded."
                     : `This order is currently marked as "${order.orderStatus}" and cannot be returned. Please contact support if you need help.`}

@@ -7,6 +7,8 @@ export interface CartItem {
   price: number;
   quantity: number;
   variant?: string;
+  sellerListingId?: string;
+  storeName?: string;
   variantLabel?: string;
   variantAttributes?: Array<{
     code: string;
@@ -56,6 +58,14 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         price: item.price,
         quantity: item.quantity,
         variant: item.variant,
+        sellerListingId: item.sellerListingId
+          ? String(item.sellerListingId)
+          : undefined,
+        storeName: item.storeName ? String(item.storeName) : undefined,
+        variantLabel: item.variantLabel,
+        variantAttributes: Array.isArray(item.variantAttributes)
+          ? item.variantAttributes
+          : [],
       }));
       return {
         ...state,

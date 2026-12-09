@@ -12,6 +12,7 @@ export interface CheckoutItemInput {
   productId: string;
   quantity: number;
   variant?: string;
+  sellerListingId?: string;
 }
 
 export interface CheckoutAddressInput {
@@ -33,7 +34,8 @@ export interface CreateCheckoutOrderInput {
   billingAddressId?: string | null;
   paymentMethod: string;
   paymentMethodId?: string | null;
-  guest?: { firstName?: string; lastName?: string; email?: string };
+  customerPhone?: string | null;
+  guest?: { firstName?: string; lastName?: string; email?: string; phone?: string };
   notes?: string;
 }
 

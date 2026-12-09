@@ -20,16 +20,22 @@ interface OrderSummaryProps {
   discount?: number;
   /** Promotions the server actually applied. Rendered as individual lines. */
   appliedPromotions?: AppliedPromotion[];
+  /** Current server-catalog prices keyed by cart line id. */
+  itemPrices?: Record<string, number>;
+  /** Current subtotal calculated from those prices. */
+  subtotalOverride?: number;
 }
 
 const OrderSummary: React.FC<OrderSummaryProps> = ({
   shippingPrice,
   discount,
   appliedPromotions = [],
+  itemPrices,
+  subtotalOverride,
 }) => {
   const cart = useCart();
   const items = cart.items ?? [];
-  const subtotal = cart.subtotal ?? 0;
+  const subtotal = subtotalOverride ?? cart.subtotal ?? 0;
   const tax = cart.tax ?? 0;
 
   const baseShippingCost = shippingPrice?.shippingPrice ?? 0;
@@ -69,7 +75,9 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
     <div className="space-y-4 rounded-lg border border-border p-4">
       {/* Line items */}
       <ul className="space-y-2">
-        {items.map((item) => (
+        {items.map((item) => {
+          const unitPrice = itemPrices?.[String(item._id)] ?? item.price;
+          return (
           <li key={item._id} className="flex justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate font-medium text-foreground">
@@ -94,15 +102,16 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
               {item.quantity > 1 && (
                 <p className="text-xs text-muted-foreground">
                   Quantity: {item.quantity} · Subtotal:{" "}
-                  <Prices amount={item.price * item.quantity} />
+                  <Prices amount={unitPrice * item.quantity} />
                 </p>
               )}
             </div>
             <div className="shrink-0">
-              <Prices amount={item.price} />
+              <Prices amount={unitPrice} />
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       {/* Totals */}

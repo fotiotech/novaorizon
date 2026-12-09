@@ -136,7 +136,17 @@ const MyOrders = () => {
                 </button>
 
                 {/* Separate action — stays a link */}
-                {order.paymentStatus !== "paid" && (
+                {order.paymentMethod === "CashOnDelivery" &&
+                  order.sellerFulfillments?.length > 0 &&
+                  !["paid", "cancelled"].includes(order.paymentStatus) && (
+                    <div className="px-5 pb-5 text-sm text-muted-foreground">
+                      Sellers coordinate delivery and collect cash directly.
+                    </div>
+                  )}
+
+                {order.paymentStatus !== "paid" &&
+                  order.paymentStatus !== "cancelled" &&
+                  order.paymentMethod !== "CashOnDelivery" && (
                   <div className="px-5 pb-5">
                     <Link
                       href={`/checkout/payment?payment_ref=${order.orderNumber}&paymentMethod=${order.paymentMethod}`}

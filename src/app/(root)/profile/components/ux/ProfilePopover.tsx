@@ -65,7 +65,7 @@ const ProfilePopover = ({ open, onClose, anchorRef }: ProfilePopoverProps) => {
   const displayEmail = user.email ?? "";
   const avatarUrl = user.image;
   const initial = displayEmail.charAt(0).toUpperCase();
-  const isSeller = user.role === "seller";
+  const isSeller = user.role === "seller" || user.role === "admin";
 
   const itemClass =
     "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring";
@@ -250,8 +250,8 @@ const ProfilePopover = ({ open, onClose, anchorRef }: ProfilePopoverProps) => {
         <Link
           href={
             isSeller
-              ? "https://novaorizon-seller.vercel.app"
-              : "https://novaorizon-seller.vercel.app/auth/sign_up"
+              ? "https://admin.novaorizon.com/seller/catalog"
+              : "https://admin.novaorizon.com/seller/apply"
           }
           onClick={onClose}
           className={itemClass}

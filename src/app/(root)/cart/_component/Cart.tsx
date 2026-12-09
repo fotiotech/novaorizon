@@ -86,6 +86,12 @@ const CartItem = ({ item, onUpdate, onRemove, disabled }: any) => {
                 ))}
               </div>
             )}
+          {item.storeName && (
+            <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+              <span aria-hidden="true">▦</span>
+              Sold by {item.storeName}
+            </p>
+          )}
           <p className="text-muted-foreground mt-1">
             <span className="font-bold ml-1 text-primary">
               <Prices amount={item.price} />

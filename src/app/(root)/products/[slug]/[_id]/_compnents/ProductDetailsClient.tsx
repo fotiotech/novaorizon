@@ -100,6 +100,31 @@ function pickPrice(...candidates: any[]): number {
   return 0;
 }
 
+function getSellerListingId(offer: any): string | null {
+  const value = offer?.sellerListingId ?? offer?._id;
+  return value == null || String(value).length === 0 ? null : String(value);
+}
+
+function getPromotionalPrice(basePrice: number, promotions: any[]): number {
+  if (basePrice <= 0) return basePrice;
+  let bestDiscount = 0;
+  for (const promotion of promotions) {
+    const type = promotion?.offer?.type ?? promotion?.calculationType;
+    const value = Number(
+      promotion?.offer?.discountValue ?? promotion?.discount ?? 0,
+    );
+    if (!Number.isFinite(value) || value <= 0) continue;
+    const discount =
+      type === "percentage"
+        ? Math.min(basePrice, Math.round((basePrice * value) / 100))
+        : type === "fixed" || type === "fixed_amount"
+          ? Math.min(basePrice, value)
+          : 0;
+    bestDiscount = Math.max(bestDiscount, discount);
+  }
+  return Math.max(0, basePrice - bestDiscount);
+}
+
 function toImageUrl(entry: any): string | null {
   if (!entry) return null;
   if (typeof entry === "string") return entry;
@@ -343,6 +368,11 @@ function CartPreview() {
               <p className="truncate text-xs font-medium text-foreground">
                 {it.name}
               </p>
+              {it.storeName && (
+                <p className="truncate text-[10px] text-muted-foreground">
+                  Sold by {it.storeName}
+                </p>
+              )}
               <div className="mt-1 flex items-center gap-1.5">
                 <button
                   type="button"
@@ -669,6 +699,9 @@ export default function ProductDetailsClient({
   const [selectedValues, setSelectedValues] = useState<Record<string, string>>(
     {},
   );
+  const [chosenSellerListingId, setChosenSellerListingId] = useState<
+    string | null
+  >(null);
   const [isSpecsSheetOpen, setIsSpecsSheetOpen] = useState(false);
   const [isReviewSheetOpen, setIsReviewSheetOpen] = useState(false);
   const initialLoadComplete = useRef(false);
@@ -724,6 +757,7 @@ export default function ProductDetailsClient({
   useEffect(() => {
     initialLoadComplete.current = false;
     setSelectedValues({});
+    setChosenSellerListingId(null);
     setIsSpecsSheetOpen(false);
     setIsReviewSheetOpen(false);
     setSpecsExpanded(false);
@@ -786,6 +820,45 @@ export default function ProductDetailsClient({
     }
     return null;
   }, [product, themeKeys, selectedValues]);
+
+  const sellerOffers = useMemo<any[]>(() => {
+    const hasVariants =
+      product?.hasVariants === true || (product?.variants?.length ?? 0) > 0;
+    const rawOffers = hasVariants
+      ? matchedVariant?.sellerOffers
+      : product?.sellerOffers;
+    if (!Array.isArray(rawOffers)) return [];
+    return [...rawOffers].sort((a: any, b: any) => {
+      const aAvailable = Number(a?.availableQuantity) > 0;
+      const bAvailable = Number(b?.availableQuantity) > 0;
+      if (aAvailable !== bAvailable) return aAvailable ? -1 : 1;
+      return (Number(a?.price) || 0) - (Number(b?.price) || 0);
+    });
+  }, [product, matchedVariant]);
+
+  const preferredSellerListingId =
+    matchedVariant?.sellerListingId ?? product?.sellerListingId ?? null;
+  const chosenSellerOffer = sellerOffers.find(
+    (offer) => getSellerListingId(offer) === chosenSellerListingId,
+  );
+  const preferredSellerOffer = sellerOffers.find(
+    (offer) =>
+      getSellerListingId(offer) ===
+      (preferredSellerListingId == null
+        ? null
+        : String(preferredSellerListingId)),
+  );
+  const selectedSellerListingId =
+    chosenSellerOffer && Number(chosenSellerOffer.availableQuantity) > 0
+      ? chosenSellerListingId
+      : preferredSellerOffer &&
+          Number(preferredSellerOffer.availableQuantity) > 0
+        ? String(preferredSellerListingId)
+        : getSellerListingId(sellerOffers[0]);
+  const selectedSellerOffer =
+    sellerOffers.find(
+      (offer) => getSellerListingId(offer) === selectedSellerListingId,
+    ) ?? sellerOffers[0] ?? null;
 
   const handleSelectValue = useCallback(
     (themeKey: string, value: string) => {
@@ -876,11 +949,15 @@ export default function ProductDetailsClient({
   const renderPromotions = Array.isArray(product.renderPromotions)
     ? product.renderPromotions
     : [];
-  const displayPrice = pickPrice(matchedVariant?.price, basePrice, listPrice);
+  const displayPrice = selectedSellerOffer
+    ? pickPrice(selectedSellerOffer.price, matchedVariant?.price, basePrice, listPrice)
+    : pickPrice(matchedVariant?.price, basePrice, listPrice);
   const pricing = product.pricing as
     | { promotionalPrice?: number; originalPrice?: number }
     | undefined;
-  const promotionalPrice = Number(pricing?.promotionalPrice ?? 0);
+  const promotionalPrice = selectedSellerOffer
+    ? getPromotionalPrice(displayPrice, renderPromotions)
+    : Number(pricing?.promotionalPrice ?? 0);
   const hasPromotionalPrice =
     promotionalPrice > 0 && promotionalPrice < displayPrice;
   const hasCartPricedPromotion = renderPromotions.some((promotion: any) =>
@@ -903,7 +980,16 @@ export default function ProductDetailsClient({
             (Number(matchedVariant.reserved) || 0),
         )
       : null;
-  const displayQuantity = variantAvailable ?? baseQuantity;
+  const displayQuantity = selectedSellerOffer
+    ? Math.max(0, Number(selectedSellerOffer.availableQuantity) || 0)
+    : (variantAvailable ?? baseQuantity);
+  const selectedStoreName =
+    String(selectedSellerOffer?.sellerName ?? "").trim() || "the selected store";
+  const selectedDeliveryRegions = Array.isArray(
+    selectedSellerOffer?.deliveryRegions,
+  )
+    ? selectedSellerOffer.deliveryRegions.filter(Boolean).join(", ")
+    : "";
 
   const baseImages = normalizeImages(baseImagesRaw);
   const variantImages = normalizeImages(matchedVariant?.images);
@@ -1070,7 +1156,9 @@ export default function ProductDetailsClient({
                 {stockStatus}
               </div>
               <div className="min-w-0 max-w-full break-words text-xs text-muted-foreground">
-                {shipping.loading
+                {selectedSellerOffer
+                  ? `Store delivery by ${selectedStoreName}${Number(selectedSellerOffer.estimatedDeliveryDays) > 0 ? ` · about ${selectedSellerOffer.estimatedDeliveryDays} days` : ""}${selectedDeliveryRegions ? ` · to ${selectedDeliveryRegions}` : ""}`
+                  : shipping.loading
                   ? "Checking shipping…"
                   : `Estimated delivery date: ${
                       deliveryDate ?? "calculated at checkout"
@@ -1153,19 +1241,86 @@ export default function ProductDetailsClient({
               />
             )}
 
+            {sellerOffers.length > 0 && (
+              <section className="mt-4" aria-label="Store profile">
+                <h2 className="mb-2 text-sm font-semibold text-foreground">
+                  {sellerOffers.length > 1 ? "Choose a store" : "Sold by"}
+                </h2>
+                <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
+                  {sellerOffers.map((offer: any, index: number) => {
+                    const listingId = getSellerListingId(offer);
+                    const active = listingId != null && listingId === selectedSellerListingId;
+                    const available = Math.max(
+                      0,
+                      Number(offer?.availableQuantity) || 0,
+                    );
+                    const storeName =
+                      String(offer?.sellerName ?? "").trim() || "Novaorizon store";
+
+                    return (
+                      <button
+                        key={listingId ?? `${storeName}-${index}`}
+                        type="button"
+                        disabled={!listingId || available <= 0}
+                        onClick={() => setChosenSellerListingId(listingId)}
+                        aria-pressed={active}
+                        aria-label={`${storeName}${active ? ", selected" : ""}${available <= 0 ? ", out of stock" : ""}`}
+                        className={`flex min-w-0 max-w-[220px] flex-none items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-55 ${
+                          active
+                            ? "border-primary bg-primary/5"
+                            : "border-border bg-card hover:border-primary/50"
+                        }`}
+                      >
+                        <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-primary/10 text-primary">
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            className="h-4 w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                          >
+                            <path d="M3 10h18M5 10v9h14v-9M4 10l2-6h12l2 6M9 19v-5h6v5" />
+                          </svg>
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                          {storeName}
+                        </span>
+                        {active && (
+                          <span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-primary text-primary-foreground">
+                            <svg aria-hidden="true" viewBox="0 0 20 20" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5">
+                              <path d="m4 10 4 4 8-8" />
+                            </svg>
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Cash on delivery is coordinated with the selected store.
+                </p>
+              </section>
+            )}
+
             <div className="mt-5 w-full space-y-2">
               <AddToCart
+                key={`${selectedVariantRef ?? "base"}:${selectedSellerListingId ?? "default"}`}
                 product={{
                   _id,
                   name,
                   image: displayImages[0] || "",
-                  price: displayPrice,
+                  price: hasPromotionalPrice ? promotionalPrice : displayPrice,
                 }}
                 variant={selectedVariantRef}
+                sellerListingId={selectedSellerListingId}
+                maxQuantity={displayQuantity}
               />
               <CheckoutButton
                 product={{ _id, name, price: displayPrice }}
                 variant={selectedVariantRef}
+                sellerListingId={selectedSellerListingId}
+                maxQuantity={displayQuantity}
                 width="w-full"
               >
                 Checkout
@@ -1173,15 +1328,30 @@ export default function ProductDetailsClient({
             </div>
 
             <div className="mt-6 space-y-1">
-              <p className="text-sm text-muted-foreground">
-                Shipped by:{" "}
-                <span className="font-medium text-foreground">
-                  {shipping.carrier?.name ?? "Store fulfillment"}
-                </span>
-                {shipping.region?.averageDeliveryTime
-                  ? ` · ${shipping.region.averageDeliveryTime}`
-                  : ""}
-              </p>
+              {selectedSellerOffer ? (
+                <p className="text-sm text-muted-foreground">
+                  Delivery coordinated by{" "}
+                  <span className="font-medium text-foreground">
+                    {selectedStoreName}
+                  </span>
+                  {Number(selectedSellerOffer.estimatedDeliveryDays) > 0
+                    ? ` · about ${selectedSellerOffer.estimatedDeliveryDays} days`
+                    : ""}
+                  {Number(selectedSellerOffer.deliveryFee) > 0
+                    ? ` · ${formatPrice(selectedSellerOffer.deliveryFee)} delivery`
+                    : " · free delivery"}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Shipped by:{" "}
+                  <span className="font-medium text-foreground">
+                    {shipping.carrier?.name ?? "Store fulfillment"}
+                  </span>
+                  {shipping.region?.averageDeliveryTime
+                    ? ` · ${shipping.region.averageDeliveryTime}`
+                    : ""}
+                </p>
+              )}
               {trustBadges.length > 0 && (
                 <TrustBadgeStrip
                   badges={trustBadges}
