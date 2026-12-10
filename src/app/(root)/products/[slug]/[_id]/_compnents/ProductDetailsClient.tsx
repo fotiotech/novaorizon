@@ -1303,6 +1303,27 @@ export default function ProductDetailsClient({
               </section>
             )}
 
+            {selectedSellerOffer?.sellerSlug && (
+              <Link
+                href={`/stores/${encodeURIComponent(String(selectedSellerOffer.sellerSlug))}`}
+                className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3.5 py-3 text-sm hover:bg-muted"
+              >
+                <span className="min-w-0 truncate font-medium">
+                  Store profile · {String(selectedSellerOffer.sellerName ?? "Novaorizon store")}
+                </span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 20 20"
+                  className="h-4 w-4 flex-none text-muted-foreground"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <path d="M4 10h12m-5-5 5 5-5 5" />
+                </svg>
+              </Link>
+            )}
+
             <div className="mt-5 w-full space-y-2">
               <AddToCart
                 key={`${selectedVariantRef ?? "base"}:${selectedSellerListingId ?? "default"}`}
