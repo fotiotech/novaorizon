@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import api from "@/lib/api";
 
 type StoreReview = {
@@ -26,6 +27,9 @@ export default function StoreProfileClient({ slug }: { slug: string }) {
   const router = useRouter();
   const [store, setStore] = useState<any>(null);
   const [reviews, setReviews] = useState<StoreReview[]>([]);
+  const [storeProducts, setStoreProducts] = useState<any[]>([]);
+  const [collections, setCollections] = useState<any[]>([]);
+  const [promotions, setPromotions] = useState<any[]>([]);
   const [reviewableOrders, setReviewableOrders] = useState<ReviewableOrder[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -48,6 +52,9 @@ export default function StoreProfileClient({ slug }: { slug: string }) {
       });
       const data = response.data?.data;
       setStore(data?.store ?? null);
+      setStoreProducts(Array.isArray(data?.products) ? data.products : []);
+      setCollections(Array.isArray(data?.collections) ? data.collections : []);
+      setPromotions(Array.isArray(data?.promotions) ? data.promotions : []);
       setReviews(Array.isArray(data?.reviews) ? data.reviews : []);
       setReviewableOrders(Array.isArray(data?.reviewableOrders) ? data.reviewableOrders : []);
       setIsFollowing(data?.isFollowing === true);
@@ -153,6 +160,25 @@ export default function StoreProfileClient({ slug }: { slug: string }) {
 
       {notice && <p role="status" className="rounded-xl bg-primary/5 px-4 py-3 text-sm">{notice}</p>}
 
+      {promotions.length > 0 && <section className="space-y-4">
+        <div><p className="text-xs font-semibold uppercase tracking-wider text-primary">Store offers</p><h2 className="mt-1 text-xl font-semibold">Promotions</h2></div>
+        {promotions.map((promotion) => <article key={promotion._id} className="overflow-hidden rounded-2xl border border-primary/15 bg-primary/[.035] p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{promotion.name}</h3>{promotion.description && <p className="mt-1 text-sm text-muted-foreground">{promotion.description}</p>}</div><span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">{promotion.label}</span></div>
+          {promotion.code && <p className="mt-2 text-xs text-muted-foreground">Use code <strong className="tracking-wider text-foreground">{promotion.code}</strong></p>}
+          <div className="mt-4 flex gap-3 overflow-x-auto pb-1">{promotion.products.map((product: any) => <StoreProductCard key={product._id} product={product} />)}</div>
+        </article>)}
+      </section>}
+
+      {collections.length > 0 && <section className="space-y-5">
+        <div><p className="text-xs font-semibold uppercase tracking-wider text-primary">Curated by this store</p><h2 className="mt-1 text-xl font-semibold">Collections</h2></div>
+        {collections.map((collection) => <article key={collection._id} className="space-y-3">
+          <div className="flex items-end justify-between gap-3"><div><h3 className="font-semibold">{collection.name}</h3>{collection.description && <p className="mt-1 text-sm text-muted-foreground">{collection.description}</p>}</div><span className="text-xs text-muted-foreground">{collection.products.length} items</span></div>
+          <div className="flex gap-3 overflow-x-auto pb-2">{collection.products.map((product: any) => <StoreProductCard key={product._id} product={product} />)}</div>
+        </article>)}
+      </section>}
+
+      {storeProducts.length > 0 && <section className="space-y-3"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">Available from this store</p><h2 className="mt-1 text-xl font-semibold">Products</h2></div><div className="flex gap-3 overflow-x-auto pb-2">{storeProducts.map((product) => <StoreProductCard key={product._id} product={product} />)}</div></section>}
+
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <div className="flex items-end justify-between gap-4">
@@ -200,4 +226,11 @@ export default function StoreProfileClient({ slug }: { slug: string }) {
       </section>
     </main>
   );
+}
+
+function StoreProductCard({ product }: { product: any }) {
+  return <Link href={`/products/${encodeURIComponent(product.slug || "product")}/${product._id}`} className="w-40 shrink-0 overflow-hidden rounded-xl border border-border bg-card transition hover:-translate-y-0.5 hover:shadow-sm sm:w-48">
+    <div className="aspect-square bg-muted/40">{product.image ? <img src={product.image} alt="" className="h-full w-full object-cover" loading="lazy" /> : <div className="grid h-full place-items-center text-muted-foreground"><span className="text-xs">No image</span></div>}</div>
+    <div className="p-3"><p className="line-clamp-2 min-h-10 text-sm font-medium">{product.name}</p><p className="mt-1 text-sm font-bold">{Number(product.salePrice ?? product.price).toLocaleString()} CFA {product.salePrice != null && <span className="ml-1 text-xs font-normal text-muted-foreground line-through">{Number(product.price).toLocaleString()}</span>}</p></div>
+  </Link>;
 }
