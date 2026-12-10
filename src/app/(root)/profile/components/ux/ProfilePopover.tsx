@@ -250,8 +250,8 @@ const ProfilePopover = ({ open, onClose, anchorRef }: ProfilePopoverProps) => {
         <Link
           href={
             isSeller
-              ? "https://admin.novaorizon.com/seller/catalog"
-              : "https://admin.novaorizon.com/seller/apply"
+              ? "https://admin.novaorizon.com/dashboard/overview"
+              : "https://admin.novaorizon.com/auth/sign_up"
           }
           onClick={onClose}
           className={itemClass}

@@ -384,7 +384,7 @@ const ProfileClient = () => {
               {/* Seller */}
               {user.role === "seller" || user.role === "admin" ? (
                 <Link
-                  href="https://admin.novaorizon.com/seller/catalog"
+                  href="https://admin.novaorizon.com/dashboard/overview"
                   className="flex items-center p-3 rounded-lg hover:bg-muted/50 transition-colors group"
                 >
                   <svg
@@ -413,7 +413,7 @@ const ProfileClient = () => {
                 </Link>
               ) : (
                 <Link
-                  href="https://admin.novaorizon.com/seller/apply"
+                  href="https://admin.novaorizon.com/auth/sign_up"
                   className="flex items-center p-3 rounded-lg hover:bg-muted/50 transition-colors group"
                 >
                   <svg
