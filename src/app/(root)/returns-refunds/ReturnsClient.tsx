@@ -77,10 +77,16 @@ const ReturnsClient = () => {
     }
   };
 
+  const normalizedOrderStatus = String(order?.orderStatus ?? "")
+    .trim()
+    .toLowerCase();
   const canRequestReturn =
     order &&
     order.paymentStatus === "paid" &&
-    !["returned", "return_requested", "cancelled"].includes(order.orderStatus);
+    ["delivered", "completed"].includes(normalizedOrderStatus) &&
+    !["returned", "return_requested", "cancelled"].includes(
+      normalizedOrderStatus,
+    );
 
   const statusColor = (status: string) => {
     const map: Record<string, string> = {

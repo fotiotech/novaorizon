@@ -33,6 +33,7 @@ import {
   type NavMenuConfig,
 } from "@/components/menu/NavTree";
 import ProfilePopover from "@/app/(root)/profile/components/ux/ProfilePopover";
+import NotificationBell from "@/components/NotificationBell";
 
 // Re-export so `components/Header.tsx` (and anything else) can keep
 // importing these types from "@/components/HeaderClient" unchanged.
@@ -330,6 +331,7 @@ const HeaderClient = ({
               {/* Right: user + cart (mobile search moved to its own row below) */}
               <div className="flex items-center gap-3">
                 <UserProfile />
+                <NotificationBell />
                 <CartIcon />
               </div>
             </div>

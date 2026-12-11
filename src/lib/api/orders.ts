@@ -91,3 +91,22 @@ export async function requestReturn(
     };
   }
 }
+
+export async function cancelOrder(
+  orderNumber: string,
+  reason: string,
+): Promise<{ success: true; order?: any } | { success: false; error: string }> {
+  try {
+    const res = await api.post<{ data?: any }>(
+      `/checkout/orders/${encodeURIComponent(orderNumber)}/cancel`,
+      { reason },
+    );
+    return { success: true, order: res.data?.data };
+  } catch (error: any) {
+    return {
+      success: false,
+      error:
+        error?.response?.data?.error ?? "Unable to cancel this order right now.",
+    };
+  }
+}

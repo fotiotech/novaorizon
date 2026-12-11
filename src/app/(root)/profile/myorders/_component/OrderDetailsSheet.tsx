@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { getOrderByNumber } from "@/lib/api/orders";
+import { cancelOrder, getOrderByNumber } from "@/lib/api/orders";
 import BottomSheet from "@/components/ux/BottomSheet";
 import Spinner from "@/components/Spinner";
 import InvoiceDisplay from "@/components/InvoiceDisplay";
@@ -52,6 +52,9 @@ const OrderDetailsSheet: React.FC<OrderDetailsSheetProps> = ({
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancellationError, setCancellationError] = useState("");
+  const [cancellationNotice, setCancellationNotice] = useState("");
 
   // Fetch on open / when the order number changes
   useEffect(() => {
@@ -61,6 +64,8 @@ const OrderDetailsSheet: React.FC<OrderDetailsSheetProps> = ({
     (async () => {
       setLoading(true);
       setError(null);
+      setCancellationError("");
+      setCancellationNotice("");
       try {
         const data = await getOrderByNumber(orderNumber);
         if (cancelled) return;
@@ -83,8 +88,31 @@ const OrderDetailsSheet: React.FC<OrderDetailsSheetProps> = ({
     if (!open) {
       setOrder(null);
       setError(null);
+      setCancellationError("");
+      setCancellationNotice("");
     }
   }, [open]);
+
+  const submitCancellation = async (reason: string) => {
+    if (!orderNumber || cancelling) return;
+    setCancelling(true);
+    setCancellationError("");
+    setCancellationNotice("");
+    try {
+      const result = await cancelOrder(orderNumber, reason);
+      if (!result.success) {
+        setCancellationError(result.error);
+        return;
+      }
+      const updated = result.order ?? (await getOrderByNumber(orderNumber));
+      if (updated) setOrder(updated);
+      setCancellationNotice("Your order was cancelled.");
+    } catch (requestError: any) {
+      setCancellationError(requestError?.message || "Unable to cancel this order.");
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   const statusColor = (status: string) => {
     const map: Record<string, string> = {
@@ -138,9 +166,14 @@ const OrderDetailsSheet: React.FC<OrderDetailsSheetProps> = ({
         </div>
       ) : !order ? null : (
         <OrderDetailsContent
+          key={orderNumber}
           order={order}
           statusColor={statusColor}
           paymentStatusColor={paymentStatusColor}
+          onCancel={submitCancellation}
+          cancelling={cancelling}
+          cancellationError={cancellationError}
+          cancellationNotice={cancellationNotice}
         />
       )}
     </BottomSheet>
@@ -154,13 +187,32 @@ interface OrderDetailsContentProps {
   order: any;
   statusColor: (status: string) => string;
   paymentStatusColor: (status: string) => string;
+  onCancel: (reason: string) => Promise<void>;
+  cancelling: boolean;
+  cancellationError: string;
+  cancellationNotice: string;
 }
 
 const OrderDetailsContent: React.FC<OrderDetailsContentProps> = ({
   order,
   statusColor,
   paymentStatusColor,
+  onCancel,
+  cancelling,
+  cancellationError,
+  cancellationNotice,
 }) => {
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const normalizedOrderStatus = normalizeStatus(order.orderStatus || "");
+  const inventoryStatus = String(order.inventoryStatus || "");
+  const paymentStatus = String(order.paymentStatus || "");
+  const refundStatus = String(order.refundStatus || "");
+  const refundComplete = paymentStatus === "refunded" || refundStatus === "completed";
+  const canCancel =
+    ["pending", "confirmed", "processing"].includes(normalizedOrderStatus) &&
+    !["processing", "shortage"].includes(inventoryStatus) &&
+    !["cancelled", "refunded"].includes(paymentStatus);
   const currentStatus = order.orderStatus;
   const normalizedStatus = normalizeStatus(currentStatus);
   const currentStepIdx = stepIndex(currentStatus);
@@ -491,6 +543,115 @@ const OrderDetailsContent: React.FC<OrderDetailsContentProps> = ({
         </p>
       )}
 
+      {(canCancel || normalizedOrderStatus === "cancelled") && (
+        <section className="rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold">
+              {normalizedOrderStatus === "cancelled" ? "Cancellation" : "Cancel order"}
+            </h3>
+            {normalizedOrderStatus === "cancelled" && (
+              <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                {refundComplete
+                  ? "Refund complete"
+                  : paymentStatus === "paid"
+                    ? refundStatus === "processing"
+                      ? "Refund processing"
+                      : refundStatus === "failed"
+                        ? "Refund needs attention"
+                        : "Refund pending"
+                  : "Cancelled"}
+              </span>
+            )}
+          </div>
+
+          {normalizedOrderStatus === "cancelled" ? (
+            <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+              <p>
+                {refundComplete
+                  ? "Your refund has been processed."
+                  : paymentStatus === "paid"
+                    ? refundStatus === "processing"
+                      ? "Your refund is being processed."
+                      : refundStatus === "failed"
+                        ? "We could not complete your refund. Please contact support."
+                        : "Your refund is pending and will be processed."
+                  : "This order was cancelled and will not be processed."}
+              </p>
+              {order.cancellationReason && (
+                <p><span className="font-medium text-foreground">Reason:</span> {order.cancellationReason}</p>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {paymentStatus === "paid"
+                  ? `You can cancel before the order ships. Your ${Number(order.refundAmount || order.total || 0).toLocaleString()} CFA refund will be marked pending until it is processed.`
+                  : "You can cancel before the order ships. It will not be processed."}
+              </p>
+              {canCancel && (
+                showCancelForm ? (
+                  <form
+                    className="mt-3 space-y-3"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (cancelReason.trim()) void onCancel(cancelReason.trim());
+                    }}
+                  >
+                    <label className="block text-sm font-medium" htmlFor="cancel-order-reason">
+                      Why are you cancelling?
+                    </label>
+                    <textarea
+                      id="cancel-order-reason"
+                      required
+                      minLength={3}
+                      maxLength={500}
+                      value={cancelReason}
+                      onChange={(event) => setCancelReason(event.target.value)}
+                      disabled={cancelling}
+                      rows={3}
+                      className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                      placeholder="Enter a short reason"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="submit"
+                        disabled={cancelling || cancelReason.trim().length < 3}
+                        className="rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {cancelling ? "Cancelling…" : "Confirm cancellation"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={cancelling}
+                        onClick={() => setShowCancelForm(false)}
+                        className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
+                      >
+                        Keep order
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowCancelForm(true)}
+                    className="mt-3 rounded-lg border border-destructive/40 px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5"
+                  >
+                    Cancel order
+                  </button>
+                )
+              )}
+            </>
+          )}
+
+          {cancellationError && (
+            <p role="alert" className="mt-3 text-sm text-destructive">{cancellationError}</p>
+          )}
+          {cancellationNotice && (
+            <p role="status" className="mt-3 text-sm text-primary">{cancellationNotice}</p>
+          )}
+        </section>
+      )}
+
       {/* Invoice */}
       {order.paymentStatus === "paid" && (
         <InvoiceDisplay orderNumber={order.orderNumber} />
@@ -498,9 +659,7 @@ const OrderDetailsContent: React.FC<OrderDetailsContentProps> = ({
 
       {/* Returns CTA */}
       {order.paymentStatus === "paid" &&
-        !["returned", "return_requested", "cancelled"].includes(
-          order.orderStatus,
-        ) && (
+        normalizedOrderStatus === "delivered" && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
             <h3 className="text-sm font-medium text-amber-700">
               Need to return this order?

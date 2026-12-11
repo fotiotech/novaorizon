@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/lib/session";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { findOrders } from "@/lib/api/orders";
 import Spinner from "@/components/Spinner";
 import OrderDetailsSheet from "./_component/OrderDetailsSheet";
@@ -10,6 +10,8 @@ import OrderDetailsSheet from "./_component/OrderDetailsSheet";
 const MyOrders = () => {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedOrderNumber = searchParams.get("order");
   const user: any = session?.user;
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,6 +42,13 @@ const MyOrders = () => {
     }
     fetchOrders();
   }, [session, user, status, router]);
+
+  useEffect(() => {
+    if (!requestedOrderNumber || orders.length === 0) return;
+    if (orders.some((order) => order.orderNumber === requestedOrderNumber)) {
+      setSelectedOrderNumber(requestedOrderNumber);
+    }
+  }, [requestedOrderNumber, orders]);
 
   if (status === "loading" || loading) {
     return (
