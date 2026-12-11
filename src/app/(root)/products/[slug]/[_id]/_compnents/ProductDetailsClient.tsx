@@ -63,24 +63,21 @@ const TYPO = {
 
 // ---------- Helpers ----------
 function promotionValueLabel(promotion: any): string {
-  const type = promotion?.offer?.type ?? promotion?.calculationType;
-  const value = promotion?.offer?.discountValue ?? promotion?.discount;
+  const type = promotion?.calculationType;
+  const value = promotion?.discount;
   switch (type) {
     case "percentage":
       return value != null ? `${value}% off` : "Percentage off";
-    case "fixed":
     case "fixed_amount":
       return value != null ? `${value} off` : "Fixed discount";
-    case "bogo":
     case "buy_x_get_y":
-      return `Buy ${promotion?.offer?.buyQuantity ?? 1} get ${promotion?.offer?.getQuantity ?? 1}`;
-    case "bundle":
+      return `Buy ${promotion?.buyQuantity ?? 1} get ${promotion?.getQuantity ?? 1}`;
     case "bundle_discount":
       return "Bundle discount";
     case "free_shipping":
       return "Free shipping";
     default:
-      return "Offer";
+      return "Promotion";
   }
 }
 
@@ -109,15 +106,13 @@ function getPromotionalPrice(basePrice: number, promotions: any[]): number {
   if (basePrice <= 0) return basePrice;
   let bestDiscount = 0;
   for (const promotion of promotions) {
-    const type = promotion?.offer?.type ?? promotion?.calculationType;
-    const value = Number(
-      promotion?.offer?.discountValue ?? promotion?.discount ?? 0,
-    );
+    const type = promotion?.calculationType;
+    const value = Number(promotion?.discount ?? 0);
     if (!Number.isFinite(value) || value <= 0) continue;
     const discount =
       type === "percentage"
         ? Math.min(basePrice, Math.round((basePrice * value) / 100))
-        : type === "fixed" || type === "fixed_amount"
+        : type === "fixed_amount"
           ? Math.min(basePrice, value)
           : 0;
     bestDiscount = Math.max(bestDiscount, discount);
@@ -962,12 +957,10 @@ export default function ProductDetailsClient({
     promotionalPrice > 0 && promotionalPrice < displayPrice;
   const hasCartPricedPromotion = renderPromotions.some((promotion: any) =>
     [
-      "bogo",
       "buy_x_get_y",
-      "bundle",
       "bundle_discount",
       "free_shipping",
-    ].includes(promotion?.offer?.type ?? promotion?.calculationType),
+    ].includes(promotion?.calculationType),
   );
   const numericListPrice = Number(listPrice) || 0;
   const showListPrice = numericListPrice > displayPrice && displayPrice > 0;

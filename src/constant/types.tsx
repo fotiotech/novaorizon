@@ -335,18 +335,3 @@ export interface Tag {
   description: string;
   status: "active" | "inactive";
 }
-
-export type Offer = {
-  _id?: string;
-  name: string;
-  description?: string;
-  type: "percentage" | "fixed" | "bogo" | "free_shipping" | "bundle";
-  discountValue?: number;
-  conditions?: {
-    minPurchaseAmount?: number;
-    eligibleProducts?: string[];
-    startDate: string;
-    endDate: string;
-  };
-  isActive: boolean;
-};
