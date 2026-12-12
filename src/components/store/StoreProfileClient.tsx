@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
+import { BlockRenderer } from "@/components/content/blocks/BlockRenderer";
 
 type StoreReview = {
   _id: string;
@@ -30,6 +31,7 @@ export default function StoreProfileClient({ slug }: { slug: string }) {
   const [storeProducts, setStoreProducts] = useState<any[]>([]);
   const [collections, setCollections] = useState<any[]>([]);
   const [promotions, setPromotions] = useState<any[]>([]);
+  const [storeBlocks, setStoreBlocks] = useState<any[]>([]);
   const [reviewableOrders, setReviewableOrders] = useState<ReviewableOrder[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -52,6 +54,18 @@ export default function StoreProfileClient({ slug }: { slug: string }) {
       });
       const data = response.data?.data;
       setStore(data?.store ?? null);
+      if (data?.store?._id) {
+        try {
+          const blockResponse = await api.get("/catalog/blocks", {
+            params: { location: "Store", storeId: data.store._id },
+          });
+          setStoreBlocks(Array.isArray(blockResponse.data?.data) ? blockResponse.data.data : []);
+        } catch {
+          setStoreBlocks([]);
+        }
+      } else {
+        setStoreBlocks([]);
+      }
       setStoreProducts(Array.isArray(data?.products) ? data.products : []);
       setCollections(Array.isArray(data?.collections) ? data.collections : []);
       setPromotions(Array.isArray(data?.promotions) ? data.promotions : []);
@@ -157,6 +171,8 @@ export default function StoreProfileClient({ slug }: { slug: string }) {
         </div>
         {store.website && <a className="mt-4 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline" href={store.website} target="_blank" rel="noreferrer">Visit store website</a>}
       </header>
+
+      {storeBlocks.length > 0 && <BlockRenderer blocks={storeBlocks} />}
 
       {notice && <p role="status" className="rounded-xl bg-primary/5 px-4 py-3 text-sm">{notice}</p>}
 

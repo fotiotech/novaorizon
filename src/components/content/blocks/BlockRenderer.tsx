@@ -1,3 +1,5 @@
+"use client";
+
 // components/content/blocks/BlockRenderer.tsx
 import { BlockSection } from "./BlockSection";
 import type { ResolvedBlock } from "@/lib/content/types";
