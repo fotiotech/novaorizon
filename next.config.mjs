@@ -69,7 +69,19 @@ const nextConfig = {
   },
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      {
+        // Apple requires the AASA file to be served as JSON (it has no
+        // extension). The file itself is generated into public/.well-known.
+        source: "/.well-known/apple-app-site-association",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      },
+      {
+        source: "/.well-known/assetlinks.json",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      },
+    ];
   },
   images: {
     // Vercel's image optimizer returns 402 once the plan's transformation

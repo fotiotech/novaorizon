@@ -75,6 +75,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${SITE_URL}/brands`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.6,
+    },
+    {
       url: `${SITE_URL}/contact`,
       lastModified: now,
       changeFrequency: "monthly",
@@ -103,14 +109,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ---------- Dynamic routes ----------
   let productEntries: MetadataRoute.Sitemap = [];
   let categoryEntries: MetadataRoute.Sitemap = [];
+  let brandEntries: MetadataRoute.Sitemap = [];
+  let pageEntries: MetadataRoute.Sitemap = [];
 
   try {
-    const [products, categoriesRaw] = await Promise.all([
+    const [products, categoriesRaw, brandsRaw, pagesRaw] = await Promise.all([
       fetchAllProducts(),
-      apiData<any[]>("/catalog/categories/tree", { cache: "force-cache" }),
+      apiData<any[]>("/catalog/categories/tree", {
+        cache: "force-cache",
+      }).catch(() => []),
+      apiData<any[]>("/catalog/brands", { cache: "force-cache" }).catch(
+        () => [],
+      ),
+      apiData<any[]>("/pages/published", { cache: "force-cache" }).catch(
+        () => [],
+      ),
     ]);
 
     const categories = Array.isArray(categoriesRaw) ? categoriesRaw : [];
+    const brands = Array.isArray(brandsRaw) ? brandsRaw : [];
+    const pages = Array.isArray(pagesRaw) ? pagesRaw : [];
 
     // ---------- Product entries ----------
     productEntries = products
@@ -160,9 +178,38 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.7,
         };
       });
+
+    // ---------- Brand entries ----------
+    brandEntries = brands
+      .filter((b: any) => b && b._id && b.name)
+      .map((b: any) => {
+        const rawSlug = b.url_slug || slugify(b.name || "") || "brand";
+        return {
+          url: `${SITE_URL}/brands/${encodeSegment(rawSlug)}/${String(b._id)}`,
+          lastModified: b.updatedAt ? new Date(b.updatedAt) : now,
+          changeFrequency: "weekly" as const,
+          priority: 0.6,
+        };
+      });
+
+    // ---------- CMS page entries ----------
+    pageEntries = pages
+      .filter((p: any) => p && p.slug && p.title)
+      .map((p: any) => ({
+        url: `${SITE_URL}/pages/${encodeSegment(String(p.slug))}`,
+        lastModified: p.updatedAt ? new Date(p.updatedAt) : now,
+        changeFrequency: "monthly" as const,
+        priority: 0.4,
+      }));
   } catch (err) {
     console.error("[sitemap] failed to load dynamic routes:", err);
   }
 
-  return [...staticRoutes, ...categoryEntries, ...productEntries];
+  return [
+    ...staticRoutes,
+    ...categoryEntries,
+    ...brandEntries,
+    ...pageEntries,
+    ...productEntries,
+  ];
 }

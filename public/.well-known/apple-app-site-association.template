@@ -11,7 +11,9 @@
           "/brands/*",
           "/promotions/*",
           "/pages/*",
-          "/stores/*"
+          "/stores/*",
+          "/reset-password",
+          "/verify"
         ]
       }
     ]
