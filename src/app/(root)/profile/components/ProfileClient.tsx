@@ -8,6 +8,7 @@ import Spinner from "@/components/Spinner";
 import { updateUserProfile } from "@/lib/api/users";
 import { useUserData } from "@/app/context/UserDataContext";
 import { useUnreadMessages } from "../../checkout/chat/_component/useUnreadMessages";
+import DeleteAccountCard from "./DeleteAccountCard";
 
 const CURRENCIES = ["XAF", "USD", "EUR", "GBP", "NGN", "GHS", "KES"];
 const LANGUAGES = [
@@ -441,6 +442,11 @@ const ProfileClient = () => {
                   </span>
                 </Link>
               )}
+
+              {/* Delete account */}
+              <div className="pt-4 mt-4 border-t border-border">
+                <DeleteAccountCard />
+              </div>
 
               {/* Sign out */}
               <div className="pt-4 mt-4 border-t border-border">

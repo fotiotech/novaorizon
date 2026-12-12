@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.novaorizon.novaorizon",
+      "sha256_cert_fingerprints": [
+        "C2:0B:1E:9F:DF:11:13:07:A8:23:20:8D:CD:6E:87:9E:CF:DB:AE:7F:BF:4D:5D:1A:0E:2F:BE:6F:5A:9A:A2:E4"
+      ]
+    }
+  }
+]

@@ -8,9 +8,12 @@ the API on Railway.
 Generate the real files instead of editing the templates:
 
 ```powershell
-node scripts/generate-deep-link-files.mjs `
-  --android-sha256 "AA:BB:...:FF" `
-  --apple-team-id "A1B2C3D4E5"
+# Android fingerprint (create the keystore first if needed)
+powershell -ExecutionPolicy Bypass -File scripts/create-android-signing.ps1
+
+# Generate (partial is supported: android-only or ios-only)
+node scripts/generate-deep-link-files.mjs --android-sha256 "AA:BB:...:FF"
+node scripts/generate-deep-link-files.mjs --apple-team-id "A1B2C3D4E5"
 ```
 
 That creates:
