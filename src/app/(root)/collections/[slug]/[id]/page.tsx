@@ -11,18 +11,6 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function getRoutePrefix(targetType: string): string {
-  const map: Record<string, string> = {
-    Product: "products",
-    Category: "categories",
-    Brand: "brands",
-    Collection: "collections",
-    Promotion: "promotions",
-    Page: "pages",
-  };
-  return map[targetType] || "item";
-}
-
 interface ResolvedCollectionRow {
   collection: any;
   items: any[];
@@ -119,9 +107,13 @@ export default async function CollectionDetailPage({
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {items.map((item) => {
-            const itemSlug = slugify(item.name);
-            const routePrefix = getRoutePrefix(item.contentType);
-            const link = `/${routePrefix}/${itemSlug}/${item._id}`;
+            // The backend normalises every content item to a canonical href
+            // (products/category/collections/brands/promotions/pages), so the
+            // link contract lives in one place.
+            const link =
+              typeof item.href === "string" && item.href.startsWith("/")
+                ? item.href
+                : `/products/${slugify(item.name)}/${item._id}`;
 
             const numericListPrice = Number(item.listPrice) || 0;
             const promotedPrice = Number(item.pricing?.promotionalPrice ?? 0);

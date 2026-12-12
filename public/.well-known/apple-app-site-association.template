@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "TEAMID.com.novaorizon.novaorizon",
+        "paths": [
+          "/products/*",
+          "/category/*",
+          "/collections/*",
+          "/brands/*",
+          "/promotions/*",
+          "/pages/*",
+          "/stores/*"
+        ]
+      }
+    ]
+  }
+}

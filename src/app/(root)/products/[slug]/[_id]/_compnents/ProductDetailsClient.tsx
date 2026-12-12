@@ -292,7 +292,12 @@ function ProductTitle({
   if (!brand?.name) return <>{name}</>;
 
   const brandName = brand.name;
-  const href = `/brandStore?brandId=${brand._id}`;
+  const brandSlug =
+    String(brandName || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "brand";
+  const href = `/brands/${brandSlug}/${brand._id}`;
 
   const linkedBrand = (
     <Link href={href} className="font-semibold text-primary hover:underline">
