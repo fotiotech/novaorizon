@@ -8,6 +8,7 @@ import { useSession } from "@/lib/session";
 import { Close } from "@mui/icons-material";
 import { SignOut } from "@/app/(auth)/components/auth/SignInButton";
 import { useUnreadMessages } from "@/app/(root)/checkout/chat/_component/useUnreadMessages";
+import { ADMIN_APP_URL } from "@/lib/admin-url";
 
 /** Duration of the exit animation in ms (must match the CSS duration). */
 const EXIT_DURATION = 150;
@@ -250,8 +251,8 @@ const ProfilePopover = ({ open, onClose, anchorRef }: ProfilePopoverProps) => {
         <Link
           href={
             isSeller
-              ? "https://admin.novaorizon.com/dashboard/overview"
-              : "https://admin.novaorizon.com/auth/sign_up"
+              ? `${ADMIN_APP_URL}/dashboard/overview`
+              : `${ADMIN_APP_URL}/seller/apply`
           }
           onClick={onClose}
           className={itemClass}

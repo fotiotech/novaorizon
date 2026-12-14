@@ -8,6 +8,7 @@ import Spinner from "@/components/Spinner";
 import { updateUserProfile } from "@/lib/api/users";
 import { useUserData } from "@/app/context/UserDataContext";
 import { normalizeLocale, translate } from "@/i18n";
+import { ADMIN_APP_URL } from "@/lib/admin-url";
 import { useUnreadMessages } from "../../checkout/chat/_component/useUnreadMessages";
 import DeleteAccountCard from "./DeleteAccountCard";
 
@@ -129,7 +130,7 @@ const ProfileClient = () => {
           {/* Seller onboarding CTA for customers */}
           {user.role === "customer" && (
             <a
-              href="https://admin.novaorizon.com/seller/apply"
+              href={`${ADMIN_APP_URL}/seller/apply`}
               className="mb-4 block rounded-xl bg-muted/60 p-4 transition-colors hover:bg-muted"
             >
               <p className="font-semibold text-foreground">
@@ -429,7 +430,7 @@ const ProfileClient = () => {
               {/* Seller */}
               {user.role === "seller" || user.role === "admin" ? (
                 <Link
-                  href="https://admin.novaorizon.com/dashboard/overview"
+                  href={`${ADMIN_APP_URL}/dashboard/overview`}
                   className="flex items-center p-3 rounded-lg hover:bg-muted/50 transition-colors group"
                 >
                   <svg
@@ -458,7 +459,7 @@ const ProfileClient = () => {
                 </Link>
               ) : (
                 <Link
-                  href="https://admin.novaorizon.com/auth/sign_up"
+                  href={`${ADMIN_APP_URL}/seller/apply`}
                   className="flex items-center p-3 rounded-lg hover:bg-muted/50 transition-colors group"
                 >
                   <svg
