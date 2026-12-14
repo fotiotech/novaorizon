@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { apiData } from "@/lib/server-api";
+import { getSiteLocale } from "@/lib/locale";
 import SortSelect from "./_component/SortSelect";
 import {
   DEFAULT_SORT,
@@ -73,6 +74,7 @@ export default async function ProductsPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
+  const locale = await getSiteLocale();
 
   const sort = normalizeSort(firstValue(params.sort).trim());
   const requestedPage = Number.parseInt(firstValue(params.page), 10);
@@ -93,7 +95,13 @@ export default async function ProductsPage({
     total?: number;
     totalPages?: number;
   }>("/catalog/products", {
-    query: { page, pageSize: PAGE_SIZE, sort: sortField, sortDir },
+    query: {
+      page,
+      pageSize: PAGE_SIZE,
+      sort: sortField,
+      sortDir,
+      ...(locale === "fr" ? { locale: "fr" } : {}),
+    },
   });
 
   const products = Array.isArray(data?.products) ? data.products : [];
@@ -104,8 +112,14 @@ export default async function ProductsPage({
   if (products.length === 0) {
     return (
       <div className="container mx-auto px-4 py-12 text-center">
-        <h1 className="text-2xl font-bold text-gray-700">No products found</h1>
-        <p className="text-gray-500 mt-2">Check back later for new arrivals.</p>
+        <h1 className="text-2xl font-bold text-gray-700">
+          {locale === "fr" ? "Aucun produit trouvé" : "No products found"}
+        </h1>
+        <p className="text-gray-500 mt-2">
+          {locale === "fr"
+            ? "Revenez plus tard pour découvrir les nouveautés."
+            : "Check back later for new arrivals."}
+        </p>
       </div>
     );
   }
@@ -114,10 +128,16 @@ export default async function ProductsPage({
     <div className="container mx-auto px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">All Products</h1>
+          <h1 className="text-2xl font-bold text-foreground">
+            {locale === "fr" ? "Tous les produits" : "All Products"}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {total.toLocaleString("en-US")}{" "}
-            {total === 1 ? "product" : "products"}
+            {total.toLocaleString(locale === "fr" ? "fr-FR" : "en-US")}{" "}
+            {locale === "fr"
+              ? "produit" + (total === 1 ? "" : "s")
+              : total === 1
+                ? "product"
+                : "products"}
           </p>
         </div>
         <SortSelect value={sort} />

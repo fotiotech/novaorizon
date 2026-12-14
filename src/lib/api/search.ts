@@ -40,11 +40,12 @@ export async function searchProducts(
   filters: any[] = [],
   page = 1,
   size = 20,
+  locale: "en" | "fr" = "en",
 ): Promise<SearchResult> {
   try {
     const res = await api.post<{ data: SearchResult }>(
       "/search/products",
-      { query, filters, page, size },
+      { query, filters, page, size, ...(locale === "fr" ? { locale } : {}) },
       { timeout: 20_000 },
     );
     return res.data?.data ?? EMPTY;
@@ -58,11 +59,12 @@ export async function semanticSearch(
   query: string,
   filters: SemanticSearchFilters = {},
   limit = 20,
+  locale: "en" | "fr" = "en",
 ): Promise<{ hits: SearchHit[]; total: { value: number } }> {
   try {
     const res = await api.post<{ data: { hits: SearchHit[]; total: { value: number } } }>(
       "/search/semantic",
-      { query, filters, limit },
+      { query, filters, limit, ...(locale === "fr" ? { locale } : {}) },
       { timeout: 20_000 },
     );
     return res.data?.data ?? { hits: [], total: { value: 0 } };

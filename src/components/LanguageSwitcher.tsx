@@ -1,30 +1,30 @@
 "use client";
 
-import i18next from "i18next";
-import { useState } from "react";
+import { persistSiteLocale, type SiteLocale } from "@/lib/locale-client";
 
-const LanguageSwitcher = () => {
-  const [language, setLanguage] = useState("en");
-  const changeLanguage = () => {
-    i18next.changeLanguage(language);
+/**
+ * Storefront language switch. Persists the choice in a cookie (read by server
+ * components for localized CMS content) and reloads the page.
+ */
+export default function LanguageSwitcher({ locale = "en" }: { locale?: SiteLocale }) {
+  const changeLanguage = (value: string) => {
+    persistSiteLocale(value);
+    if (typeof window !== "undefined") window.location.reload();
   };
 
-  changeLanguage();
-
   return (
-    <div>
+    <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+      <span className="sr-only">Language</span>
       <select
-        title="select language"
         name="language"
-        value={language}
-        onChange={(e) => setLanguage(e.target.value)}
+        value={locale}
+        onChange={(event) => changeLanguage(event.target.value)}
+        className="rounded-md border border-border bg-background px-2 py-1 text-xs"
+        aria-label="Language"
       >
-        <option value={"en"}>English</option>
-        <option value={"fr"}>Français</option>
-        <option value={"de"}>Deutsch</option>
+        <option value="en">English</option>
+        <option value="fr">Français</option>
       </select>
-    </div>
+    </label>
   );
-};
-
-export default LanguageSwitcher;
+}

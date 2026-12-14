@@ -11,9 +11,12 @@ import {
   Twitter,
 } from "@mui/icons-material";
 import NewsletterForm from "./NewsletterForm";
+import LanguageSwitcher from "./LanguageSwitcher";
 import { PAYMENT_LOGOS } from "./PaymentLogos";
+import { getSiteLocale } from "@/lib/locale";
 
 const Footer = async () => {
+  const locale = await getSiteLocale();
   return (
     <footer className="bg-primary text-primary-foreground border-t border-white/20 w-full">
       <div className="p-3 py-6  max-w-7xl mx-auto">
@@ -204,9 +207,13 @@ const Footer = async () => {
         </div>
 
         {/* Copyright */}
-        <div className="mt-8 pt-4 border-t border-white/10 text-center text-xs text-primary-foreground/70">
+        <div className="mt-8 pt-4 border-t border-white/10 flex flex-col items-center justify-between gap-3 text-center text-xs text-primary-foreground/70 sm:flex-row">
           <p>
-            &copy; {new Date().getFullYear()} Novaorizon. All rights reserved. |{" "}
+            &copy; {new Date().getFullYear()} Novaorizon.{" "}
+            {locale === "fr"
+              ? "Tous droits réservés."
+              : "All rights reserved."}{" "}
+            |{" "}
             <a
               href="mailto:fotiodev@gmail.com"
               className="hover:text-primary-foreground transition-colors"
@@ -214,6 +221,7 @@ const Footer = async () => {
               fotiodev@gmail.com
             </a>
           </p>
+          <LanguageSwitcher locale={locale} />
         </div>
       </div>
     </footer>

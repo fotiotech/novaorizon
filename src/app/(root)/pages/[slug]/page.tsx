@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiData } from "@/lib/server-api";
+import { getSiteLocale, type SiteLocale } from "@/lib/locale";
 
 /**
  * CMS page rendered by slug (`/pages/<slug>`). Pages are authored in the admin
@@ -21,12 +22,16 @@ interface CmsPage {
   publishedAt?: string | null;
 }
 
-async function loadPage(slug: string): Promise<CmsPage | null> {
+async function loadPage(
+  slug: string,
+  locale: SiteLocale,
+): Promise<CmsPage | null> {
   const value = String(slug || "").trim();
   if (!value) return null;
   try {
+    const suffix = locale === "fr" ? "?locale=fr" : "";
     const page = await apiData<CmsPage>(
-      `/pages/by-slug/${encodeURIComponent(value)}`,
+      `/pages/by-slug/${encodeURIComponent(value)}${suffix}`,
     );
     if (!page || Array.isArray(page)) return null;
     return page;
@@ -41,7 +46,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const page = await loadPage(slug);
+  const locale = await getSiteLocale();
+  const page = await loadPage(slug, locale);
   if (!page) return { title: "Page" };
   return {
     title: page.metaTitle || page.title || "Page",
@@ -56,16 +62,21 @@ export default async function CmsPageView({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const page = await loadPage(slug);
+  const locale = await getSiteLocale();
+  const page = await loadPage(slug, locale);
   if (!page) notFound();
 
   const title = page.title || "Page";
+  const labels =
+    locale === "fr"
+      ? { home: "Accueil", published: "Publié le" }
+      : { home: "Home", published: "Published" };
 
   return (
     <div className="container mx-auto max-w-3xl px-4 py-8">
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-muted-foreground">
         <Link href="/" className="hover:text-primary">
-          Home
+          {labels.home}
         </Link>{" "}
         / <span className="text-foreground">{title}</span>
       </nav>
@@ -78,12 +89,15 @@ export default async function CmsPageView({
           ) : null}
           {page.publishedAt ? (
             <p className="mt-2 text-xs text-muted-foreground">
-              Published{" "}
-              {new Date(page.publishedAt).toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
+              {labels.published}{" "}
+              {new Date(page.publishedAt).toLocaleDateString(
+                locale === "fr" ? "fr-FR" : "en-US",
+                {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                },
+              )}
             </p>
           ) : null}
         </header>

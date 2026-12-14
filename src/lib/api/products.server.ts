@@ -73,6 +73,7 @@ async function fetchPublicProductPage(
   categoryId: string | null,
   page: number,
   cache: RequestCache,
+  locale?: string,
 ): Promise<{ products: any[]; totalPages: number }> {
   const result = await apiData<PublicProductPage>("/catalog/products", {
     query: {
@@ -80,6 +81,7 @@ async function fetchPublicProductPage(
       pageSize: PAGE_SIZE,
       sort: "createdAt",
       ...(categoryId ? { categoryId } : {}),
+      ...(locale && locale !== "en" ? { locale } : {}),
     },
     cache,
   });
@@ -92,16 +94,20 @@ async function fetchPublicProductPage(
 
 /** Walks every public catalogue page so the old "find all" semantics survive. */
 async function listAllPublicProducts(
-  options: { categoryId?: string | null; cache?: RequestCache } = {},
+  options: {
+    categoryId?: string | null;
+    cache?: RequestCache;
+    locale?: string;
+  } = {},
 ): Promise<any[]> {
-  const { categoryId = null, cache = "no-store" } = options;
+  const { categoryId = null, cache = "no-store", locale } = options;
 
   const all: any[] = [];
   let page = 1;
   let totalPages = 1;
 
   do {
-    const result = await fetchPublicProductPage(categoryId, page, cache);
+    const result = await fetchPublicProductPage(categoryId, page, cache, locale);
     all.push(...result.products);
     totalPages = result.totalPages;
     page += 1;
@@ -120,6 +126,7 @@ async function listAllPublicProducts(
  */
 export async function findProductByCategory(
   id: string | string[],
+  locale?: string,
 ): Promise<any> {
   try {
     const rawIds = Array.isArray(id) ? id : [id];
@@ -137,6 +144,7 @@ export async function findProductByCategory(
       const products = await listAllPublicProducts({
         categoryId,
         cache: "force-cache",
+        locale,
       });
       for (const product of products) {
         if (product?._id !== undefined) byId.set(String(product._id), product);

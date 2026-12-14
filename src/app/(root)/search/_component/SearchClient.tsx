@@ -13,6 +13,7 @@ import Link from "next/link";
 import ImageRenderer from "@/components/ImageRenderer";
 import Spinner from "@/components/Spinner";
 import { searchProducts, semanticSearch } from "@/lib/api/search";
+import { getSiteLocaleFromCookie } from "@/lib/locale-client";
 import { getCategoryAttributeSets } from "@/lib/api/category";
 import { Prices } from "@/components/cart/Prices";
 import { debounce } from "./debounce";
@@ -296,12 +297,18 @@ const SearchClient = () => {
         // Semantic runs in parallel and is skippable for very short
         // queries — a 2-character string has no meaningful embedding
         // signal and just burns a Voyage call.
+        const locale = getSiteLocaleFromCookie();
         const semanticPromise: Promise<{
           hits: any[];
           total: { value: number };
         }> =
           searchQuery.trim().length >= 3
-            ? semanticSearch(searchQuery, semanticFilters, 12).catch((err) => {
+            ? semanticSearch(
+                searchQuery,
+                semanticFilters,
+                12,
+                locale,
+              ).catch((err) => {
                 console.warn("[semantic] unavailable:", err);
                 return { hits: [], total: { value: 0 } };
               })
@@ -313,6 +320,7 @@ const SearchClient = () => {
             keywordFilters,
             page,
             PAGE_SIZE,
+            locale,
           );
 
           if (reqId !== requestIdRef.current) return;

@@ -3,6 +3,7 @@ import RelatedProduct from "./_compnents/RelatedProduct";
 import { BlockRenderer } from "@/components/content/blocks/BlockRenderer";
 import { getCachedBlocksForLocation } from "@/lib/content/blocks/getBlocksForLocation";
 import { apiData } from "@/lib/server-api";
+import { getSiteLocale, type SiteLocale } from "@/lib/locale";
 import type { Metadata } from "next";
 
 interface Params {
@@ -125,11 +126,14 @@ function resolveCategory(product: any): {
   return { id: String(cat) };
 }
 
-async function fetchProduct(id: string) {
+async function fetchProduct(id: string, locale: SiteLocale = "en") {
   try {
     const result = await apiData<any>(
       `/catalog/products/${encodeURIComponent(id)}`,
-      { cache: "force-cache" },
+      {
+        query: locale === "fr" ? { locale: "fr" } : undefined,
+        cache: "force-cache",
+      },
     );
     if (!result || (result as any).success === false) return null;
     return result as any;
@@ -146,7 +150,8 @@ export async function generateMetadata({
   params: Promise<Params>;
 }): Promise<Metadata> {
   const { slug, _id } = await params;
-  const product = await fetchProduct(_id);
+  const locale = await getSiteLocale();
+  const product = await fetchProduct(_id, locale);
 
   if (!product) {
     return {
@@ -214,11 +219,12 @@ export async function generateMetadata({
 // ---------- page ----------
 export default async function Page({ params }: { params: Promise<Params> }) {
   const { slug, _id } = await params;
+  const locale = await getSiteLocale();
 
   // Fetch once on the server so the client component doesn't have to.
   const [product, pdpBlocks] = await Promise.all([
-    fetchProduct(_id),
-    getCachedBlocksForLocation("pdp"),
+    fetchProduct(_id, locale),
+    getCachedBlocksForLocation("pdp", locale),
   ]);
 
   // Structured data for rich results.

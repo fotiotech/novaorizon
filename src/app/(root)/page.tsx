@@ -7,6 +7,7 @@ import { BlockRenderer } from "@/components/content/blocks/BlockRenderer";
 import { getCachedBlocksForLocation } from "@/lib/content/blocks/getBlocksForLocation";
 import { getCachedHeroSlides } from "@/lib/content/hero";
 import { getCachedTiles } from "@/lib/content/tiles";
+import { getSiteLocale } from "@/lib/locale";
 import { TileStrip } from "@/components/content/TileStrip";
 import Footer from "@/components/Footer";
 
@@ -15,9 +16,10 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
+  const locale = await getSiteLocale();
   // Everything above the fold is server-rendered and cached.
   const [blocks, badges, heroSlides, tiles] = await Promise.all([
-    getCachedBlocksForLocation("Home"),
+    getCachedBlocksForLocation("Home", locale),
     listActiveTrustBadges(),
     getCachedHeroSlides(),
     getCachedTiles(),

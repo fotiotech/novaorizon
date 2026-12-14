@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import { getCategoriesForTree } from "@/lib/api/category.server";
+import { getSiteLocale } from "@/lib/locale";
 import { findProductByCategory } from "@/lib/api/products.server";
 import CategoryClient from "../../_component/CategoryClient";
 import {
@@ -35,7 +36,7 @@ const getCachedCategories = unstable_cache(
   { revalidate: 3600, tags: ["categories"] },
 );
 
-async function fetchCategoryAndProducts(id: string) {
+async function fetchCategoryAndProducts(id: string, locale: "en" | "fr" = "en") {
   const all = await getCachedCategories();
   const { byId, childrenByParent } = buildCategoryTree(all);
   const selected = byId.get(id) ?? null;
@@ -46,7 +47,7 @@ async function fetchCategoryAndProducts(id: string) {
 
   let products: any[] = [];
   try {
-    const data = await findProductByCategory(ids);
+    const data = await findProductByCategory(ids, locale);
     if (Array.isArray(data)) products = data;
     else if (data && typeof (data as any).error === "string") {
       console.error("[category page] products error:", (data as any).error);
@@ -65,7 +66,8 @@ export async function generateMetadata({
   params: Promise<Params>;
 }): Promise<Metadata> {
   const { slug, _id } = await params;
-  const { category } = await fetchCategoryAndProducts(_id);
+  const locale = await getSiteLocale();
+  const { category } = await fetchCategoryAndProducts(_id, locale);
 
   if (!category) {
     return {
@@ -105,8 +107,9 @@ export async function generateMetadata({
 // ---------- page ----------
 export default async function Page({ params }: { params: Promise<Params> }) {
   const { slug, _id } = await params;
+  const locale = await getSiteLocale();
   const { categories, category, products } =
-    await fetchCategoryAndProducts(_id);
+    await fetchCategoryAndProducts(_id, locale);
 
   const breadcrumbJsonLd = category
     ? {

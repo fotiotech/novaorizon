@@ -12,10 +12,14 @@ import type { BlockLocation } from "@/lib/content/constants";
  */
 export async function getBlocksForLocation(
   location: BlockLocation,
+  locale: "en" | "fr" = "en",
 ): Promise<ResolvedBlock[]> {
   try {
     const blocks = await apiData<ResolvedBlock[]>("/catalog/blocks", {
-      query: { location },
+      query: {
+        location,
+        ...(locale === "fr" ? { locale: "fr" } : {}),
+      },
       // `unstable_cache` owns the cache; a nested force-cache would keep
       // deleted blocks alive indefinitely.
       cache: "no-store",
@@ -28,8 +32,15 @@ export async function getBlocksForLocation(
   }
 }
 
-export const getCachedBlocksForLocation = (location: BlockLocation) =>
-  unstable_cache(() => getBlocksForLocation(location), ["blocks", location], {
-    tags: ["blocks", `blocks:${location}`],
-    revalidate: 300,
-  })();
+export const getCachedBlocksForLocation = (
+  location: BlockLocation,
+  locale: "en" | "fr" = "en",
+) =>
+  unstable_cache(
+    () => getBlocksForLocation(location, locale),
+    ["blocks", location, locale],
+    {
+      tags: ["blocks", `blocks:${location}`],
+      revalidate: 300,
+    },
+  )();
