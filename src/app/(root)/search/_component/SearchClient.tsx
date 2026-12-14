@@ -416,6 +416,20 @@ const SearchClient = () => {
     router.push(qs ? `/search?${qs}` : "/search");
   }, [query, router]);
 
+  // ----- Pagination (URL-driven, preserves every other search param) -----
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
+  const goToPage = useCallback(
+    (nextPage: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (nextPage <= 1) params.delete("page");
+      else params.set("page", String(nextPage));
+      const qs = params.toString();
+      router.push(qs ? `/search?${qs}` : "/search");
+    },
+    [searchParams, router],
+  );
+
   // ----- Semantic hits not already in the keyword grid -----
   // Used for the merged grid and for facet derivation.
   const semanticOnly = useMemo(() => {
@@ -672,6 +686,34 @@ const SearchClient = () => {
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4">
               {productList}
             </div>
+
+            {/* Prev / next pagination — search results are page-driven. */}
+            {totalPages > 1 && (
+              <nav
+                className="mt-8 flex items-center justify-center gap-3"
+                aria-label="Search result pagination"
+              >
+                <button
+                  type="button"
+                  onClick={() => goToPage(page - 1)}
+                  disabled={page <= 1}
+                  className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ← Previous
+                </button>
+                <span className="text-sm text-muted-foreground">
+                  Page {Math.min(page, totalPages)} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => goToPage(page + 1)}
+                  disabled={page >= totalPages}
+                  className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next →
+                </button>
+              </nav>
+            )}
           </>
         )}
       </div>

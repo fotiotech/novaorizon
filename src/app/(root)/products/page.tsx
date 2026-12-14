@@ -2,14 +2,33 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { apiData } from "@/lib/server-api";
-
-export const revalidate = 300; // ISR: rebuild every 5 minutes
+import SortSelect from "./_component/SortSelect";
+import {
+  DEFAULT_SORT,
+  SORT_OPTIONS,
+  SORT_PARAMS,
+  type ProductSort,
+} from "./_component/sort";
 
 export const metadata: Metadata = {
   title: "All Products",
   description: "Browse the full catalogue of products.",
   alternates: { canonical: "/products" },
 };
+
+const PAGE_SIZE = 24;
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function firstValue(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+function normalizeSort(raw: string): ProductSort {
+  return SORT_OPTIONS.some((option) => option.value === raw)
+    ? (raw as ProductSort)
+    : DEFAULT_SORT;
+}
 
 // Simple slugify for product names
 function slugify(text: string): string {
@@ -39,16 +58,48 @@ function pickPrice(...candidates: any[]): number {
   return 0;
 }
 
-export default async function ProductsPage() {
-  const { products } = await apiData<{
-    products: Array<{
+/** Builds a `/products` URL while preserving the active sort. */
+function pageHref(page: number, sort: ProductSort): string {
+  const params = new URLSearchParams();
+  if (sort !== DEFAULT_SORT) params.set("sort", sort);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/products?${query}` : "/products";
+}
+
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = await searchParams;
+
+  const sort = normalizeSort(firstValue(params.sort).trim());
+  const requestedPage = Number.parseInt(firstValue(params.page), 10);
+  const page = Number.isFinite(requestedPage) && requestedPage > 0
+    ? requestedPage
+    : 1;
+
+  const { sort: sortField, sortDir } = SORT_PARAMS[sort];
+
+  const data = await apiData<{
+    products?: Array<{
       _id: string;
       name: string;
       images?: string[];
       price?: number;
       listPrice?: number;
     }>;
-  }>("/catalog/products", { query: { pageSize: 100 } });
+    total?: number;
+    totalPages?: number;
+  }>("/catalog/products", {
+    query: { page, pageSize: PAGE_SIZE, sort: sortField, sortDir },
+  });
+
+  const products = Array.isArray(data?.products) ? data.products : [];
+  const total = Number(data?.total) || 0;
+  const totalPages = Math.max(1, Number(data?.totalPages) || 1);
+  const currentPage = Math.min(page, totalPages);
 
   if (products.length === 0) {
     return (
@@ -61,10 +112,19 @@ export default async function ProductsPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold mb-6 text-foreground">All Products</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">All Products</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {total.toLocaleString("en-US")}{" "}
+            {total === 1 ? "product" : "products"}
+          </p>
+        </div>
+        <SortSelect value={sort} />
+      </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-        {products.map((product: any) => {
+        {products.map((product) => {
           const slug = slugify(product.name);
           const imageUrl =
             product.images && product.images.length > 0
@@ -116,6 +176,46 @@ export default async function ProductsPage() {
           );
         })}
       </div>
+
+      {/* Server-side pagination */}
+      {totalPages > 1 && (
+        <nav
+          className="mt-8 flex items-center justify-center gap-3"
+          aria-label="Pagination"
+        >
+          {currentPage > 1 ? (
+            <Link
+              href={pageHref(currentPage - 1, sort)}
+              rel="prev"
+              className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
+            >
+              ← Previous
+            </Link>
+          ) : (
+            <span className="rounded-lg border border-border px-4 py-2 text-sm opacity-40">
+              ← Previous
+            </span>
+          )}
+
+          <span className="text-sm text-muted-foreground">
+            Page {currentPage} of {totalPages}
+          </span>
+
+          {currentPage < totalPages ? (
+            <Link
+              href={pageHref(currentPage + 1, sort)}
+              rel="next"
+              className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
+            >
+              Next →
+            </Link>
+          ) : (
+            <span className="rounded-lg border border-border px-4 py-2 text-sm opacity-40">
+              Next →
+            </span>
+          )}
+        </nav>
+      )}
     </div>
   );
 }

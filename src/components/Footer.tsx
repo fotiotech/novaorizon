@@ -148,10 +148,10 @@ const Footer = async () => {
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
               {[
                 { name: "Contact Us", link: "/contact" },
-                { name: "FAQs", link: "/faqs" },
+                { name: "FAQs", link: "/contact" },
                 { name: "Shipping Information", link: "/shipping-info" },
                 { name: "Returns & Refunds", link: "/returns-refunds" },
-                { name: "Track Order", link: "/profile/myorders" },
+                { name: "Track Order", link: "/track-order" },
                 { name: "Privacy Policy", link: "/privacy" },
                 { name: "Terms of Service", link: "/terms" },
               ].map((item) => (

@@ -432,8 +432,10 @@ const ContactClient = () => {
                 What payment methods do you accept?
               </summary>
               <p className="mt-2 text-sm text-gray-600">
-                MTN Mobile Money, Orange Money, Visa/Mastercard, and cash on
-                delivery for eligible locations within Cameroon.
+                Cash on delivery is always available — pay the delivering store
+                in cash when your order arrives. Mobile Money (MTN Mobile Money
+                or Orange Money) is also accepted when online payment is enabled
+                for your order at checkout.
               </p>
             </details>
             <details className="group rounded-lg border border-gray-200 p-4">

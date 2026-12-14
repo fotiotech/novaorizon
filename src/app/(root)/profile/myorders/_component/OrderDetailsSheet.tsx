@@ -669,7 +669,7 @@ const OrderDetailsContent: React.FC<OrderDetailsContentProps> = ({
               for this order.
             </p>
             <Link
-              href={`/returns?order=${order.orderNumber}`}
+              href={`/returns-refunds?order=${order.orderNumber}`}
               className="mt-3 inline-block rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700"
             >
               Go to Returns &amp; Refunds →

@@ -68,6 +68,16 @@ const nextConfig = {
     },
   },
   poweredByHeader: false,
+  async redirects() {
+    // Legacy URLs kept alive for old bookmarks, emails and inbound links.
+    return [
+      { source: "/help", destination: "/contact", permanent: true },
+      { source: "/faqs", destination: "/contact", permanent: true },
+      { source: "/returns", destination: "/returns-refunds", permanent: true },
+      { source: "/account", destination: "/profile", permanent: true },
+      { source: "/reviews", destination: "/profile/myreviews", permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },

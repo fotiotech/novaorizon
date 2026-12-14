@@ -213,7 +213,7 @@ const Sidebar = React.memo(
               <ul className="space-y-2">
                 <li>
                   <Link
-                    href="/help"
+                    href="/contact"
                     className="text-sm text-muted-foreground hover:text-primary"
                     onClick={onClose}
                   >
@@ -231,7 +231,7 @@ const Sidebar = React.memo(
                 </li>
                 <li>
                   <Link
-                    href="/returns"
+                    href="/returns-refunds"
                     className="text-sm text-muted-foreground hover:text-primary"
                     onClick={onClose}
                   >

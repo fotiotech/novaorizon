@@ -7,6 +7,19 @@ import { findOrders } from "@/lib/api/orders";
 import Spinner from "@/components/Spinner";
 import OrderDetailsSheet from "./_component/OrderDetailsSheet";
 
+const ORDERS_PER_PAGE = 10;
+
+const ORDER_STATUS_OPTIONS = [
+  { value: "", label: "All statuses" },
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "processing", label: "Processing" },
+  { value: "shipped", label: "Shipped" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "return_requested", label: "Return requested" },
+];
+
 const MyOrders = () => {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -15,6 +28,9 @@ const MyOrders = () => {
   const user: any = session?.user;
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [orderStatus, setOrderStatus] = useState("");
 
   // Which order's details are open in the sheet (null = closed)
   const [selectedOrderNumber, setSelectedOrderNumber] = useState<string | null>(
@@ -29,11 +45,15 @@ const MyOrders = () => {
     }
 
     async function fetchOrders() {
-      if (!user?.id) return;
       setLoading(true);
       try {
-        const result = await findOrders({ userId: user.id });
+        const result = await findOrders({
+          page,
+          limit: ORDERS_PER_PAGE,
+          orderStatus: orderStatus || undefined,
+        });
         setOrders(result.orders || []);
+        setTotalPages(Math.max(1, result.totalPages || 1));
       } catch (error) {
         console.error("Failed to fetch orders:", error);
       } finally {
@@ -41,7 +61,7 @@ const MyOrders = () => {
       }
     }
     fetchOrders();
-  }, [session, user, status, router]);
+  }, [session, user, status, router, page, orderStatus]);
 
   useEffect(() => {
     if (!requestedOrderNumber || orders.length === 0) return;
@@ -75,6 +95,27 @@ const MyOrders = () => {
       </div>
 
       <div className="container mx-auto px-4 mt-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-sm text-gray-600">
+            <span className="whitespace-nowrap font-medium">Filter by status</span>
+            <select
+              value={orderStatus}
+              onChange={(event) => {
+                setOrderStatus(event.target.value);
+                setPage(1);
+              }}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-blue-500"
+              aria-label="Filter orders by status"
+            >
+              {ORDER_STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
         {orders.length === 0 ? (
           <div className="bg-white rounded-xl shadow-sm p-8 text-center">
             <div className="text-gray-400 mb-4">
@@ -93,13 +134,28 @@ const MyOrders = () => {
                 />
               </svg>
             </div>
-            <p className="text-gray-500 text-lg">No orders yet</p>
-            <Link
-              href="/products"
-              className="inline-block mt-4 text-blue-600 hover:text-blue-800 font-medium"
-            >
-              Browse products
-            </Link>
+            <p className="text-gray-500 text-lg">
+              {orderStatus ? "No orders match this filter" : "No orders yet"}
+            </p>
+            {orderStatus ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setOrderStatus("");
+                  setPage(1);
+                }}
+                className="inline-block mt-4 text-blue-600 hover:text-blue-800 font-medium"
+              >
+                Clear filter
+              </button>
+            ) : (
+              <Link
+                href="/products"
+                className="inline-block mt-4 text-blue-600 hover:text-blue-800 font-medium"
+              >
+                Browse products
+              </Link>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -169,9 +225,52 @@ const MyOrders = () => {
             ))}
           </div>
         )}
-      </div>
 
-      {/* Order details bottom sheet */}
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((value) => Math.max(1, value - 1))}
+              disabled={page === 1}
+              className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <div className="flex items-center gap-1">
+              {Array.from(
+                { length: Math.min(totalPages, 5) },
+                (_, index) => index + 1,
+              ).map((pageNumber) => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  onClick={() => setPage(pageNumber)}
+                  aria-current={page === pageNumber ? "page" : undefined}
+                  className={`h-9 w-9 rounded text-sm transition-colors ${
+                    page === pageNumber
+                      ? "bg-blue-600 text-white"
+                      : "border border-gray-300 hover:bg-gray-100"
+                  }`}
+                >
+                  {pageNumber}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs text-gray-500">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+              disabled={page === totalPages}
+              className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </div>
       <OrderDetailsSheet
         open={selectedOrderNumber !== null}
         orderNumber={selectedOrderNumber}
