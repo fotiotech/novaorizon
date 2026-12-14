@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import Spinner from "@/components/Spinner";
 import { updateUserProfile } from "@/lib/api/users";
 import { useUserData } from "@/app/context/UserDataContext";
+import { normalizeLocale, translate } from "@/i18n";
 import { useUnreadMessages } from "../../checkout/chat/_component/useUnreadMessages";
 import DeleteAccountCard from "./DeleteAccountCard";
 
@@ -62,6 +63,7 @@ const ProfileClient = () => {
       : null);
 
   const avatarUrl = profile?.image || user.image;
+  const locale = normalizeLocale(preferences?.language);
 
   return (
     <div className="m-1 p-2 lg:mx-6 lg:p-3 bg-background rounded-xl border border-border">
@@ -122,6 +124,24 @@ const ProfileClient = () => {
                 </Link>
               </div>
             </div>
+          )}
+
+          {/* Seller onboarding CTA for customers */}
+          {user.role === "customer" && (
+            <a
+              href="https://admin.novaorizon.com/seller/apply"
+              className="mb-4 block rounded-xl bg-muted/60 p-4 transition-colors hover:bg-muted"
+            >
+              <p className="font-semibold text-foreground">
+                {translate(locale, "seller.cta")}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {translate(locale, "seller.ctaSubtitle")}
+              </p>
+              <p className="mt-3 text-sm font-medium text-primary">
+                {translate(locale, "seller.apply")} →
+              </p>
+            </a>
           )}
 
           {/* User card */}
